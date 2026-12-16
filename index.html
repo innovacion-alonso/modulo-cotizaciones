@@ -451,6 +451,20 @@ canvas{max-height:250px;}
 .qt-resumen b{font-size:17px;color:var(--navy)}
 .qt-items .qt-tc{width:16px;height:16px;accent-color:var(--navy)}
 #qtLista small{font-size:11px}
+/* tutorial y video */
+#tourCapa{position:fixed;inset:0;z-index:9000;display:none}
+#tourCapa.visible{display:block}
+#tourLuz{position:fixed;border-radius:8px;box-shadow:0 0 0 9999px rgba(8,20,40,.55);border:2px solid #f5b301;transition:all .25s;pointer-events:none}
+#tourCard{position:fixed;width:360px;background:#fff;border-radius:10px;padding:16px 18px;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:top .25s,left .25s}
+#tourCard h4{margin:0 0 6px;color:var(--navy);font-size:15px}
+#tourCard p{margin:0 0 12px;font-size:13px;line-height:1.45;color:#333}
+.tour-pie{display:flex;gap:6px;align-items:center}
+.tour-pie span{flex:1;font-size:11px;color:#777}
+#videoModal{position:fixed;inset:0;z-index:9500;background:rgba(8,20,40,.75);display:none;align-items:center;justify-content:center;padding:20px}
+#videoModal.visible{display:flex}
+.video-caja{background:#0b1f3a;border-radius:10px;padding:12px;width:min(1100px,96vw)}
+.video-top{display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:8px}
+.video-caja video{width:100%;border-radius:6px;background:#000}
 </style>
 </head>
 <body>
@@ -3053,7 +3067,7 @@ async function arrancarPlataforma(){
     SNAP.contactos = mapa('contactos', d.contactos||{});
     o.classList.remove('visible','cargando');
     document.getElementById('usuarioNombre').textContent = USUARIO.nombre;
-    if(!iniciada){ iniciada = true; window.__appInit(); initCotizacion(); }
+    if(!iniciada){ iniciada = true; window.__appInit(); initCotizacion(); if(window.tourPrimeraVez) tourPrimeraVez(); }
     else { initDataLists(); }
     nuevaCotizacion(true);
     renderCotizaciones();
@@ -3561,6 +3575,94 @@ function pintarAvisoCatalogos(){
   document.getElementById('standaloneEstado').textContent = vacio ? 'La base de clientes está vacía: carga aquí el HTML standalone (alonso_routing_system_ACTUAL.html) una sola vez.' : Object.keys(COMPANY_CLIENTS).length + ' clientes de la empresa cargados.';
 }
 const _api2 = api; api = async function(fn, ...a){ const r = await _api2(fn, ...a); if(fn==='cargar') setTimeout(pintarAvisoCatalogos, 0); return r; };
+
+// ── AYUDA: TUTORIAL GUIADO Y VIDEO ──
+const VIDEO_URL = 'videos/tutorial.mp4';
+const PASOS_TOUR = [
+  {tab:'tarifas', sel:'.tab[data-tab="tarifas"]', t:'1. Tarifas de los agentes',
+   d:'Las tarifas que mandan los agentes por correo llegan solas a esta pestaña. No hay que copiarlas a mano.'},
+  {tab:'tarifas', sel:'#tarifasFrame', t:'2. Buscar la mejor tarifa',
+   d:'Filtra por origen, destino y contenedor. La mejor opción sale arriba. Con el botón "Usar en cotización" el flete pasa directo a la cotización.'},
+  {tab:'cotizacion', sel:'.tab[data-tab="cotizacion"]', t:'3. Cotización',
+   d:'Aquí se arma la cotización para el cliente. Reemplaza la hoja de Excel.'},
+  {tab:'cotizacion', sel:'#qtCostoFlete', box:true, t:'4. Costo interno',
+   d:'Flete del agente, profit share, recargos y margen. El cliente no ve este recuadro. Con "Poner flete en la venta" se calcula la línea de flete.'},
+  {tab:'cotizacion', sel:'#qtHist', t:'5. Historial',
+   d:'Al escribir el cliente o la ruta salen las cotizaciones anteriores, del Excel y de la plataforma. "Usar como base" copia una cotización vieja.'},
+  {tab:'cotizacion', sel:'#qtCliente', box:true, t:'6. Datos del cliente y la ruta',
+   d:'El cliente se escoge de la lista. Llena contacto, incoterm, origen, destino, naviera y tiempo de tránsito.'},
+  {tab:'cotizacion', sel:'#qtItemsBody', box:true, t:'7. Conceptos',
+   d:'Cada línea suma sola. La casilla ×TC aplica el factor de cambio 1.09 a flete y gastos de origen. "+ Gastos navieros en destino" agrega los cargos de la naviera.'},
+  {tab:'cotizacion', sel:'button[onclick="printCotizacion()"]', t:'8. PDF y correo al cliente',
+   d:'"PDF para el cliente" genera la cotización con el logo. "Correo al cliente" abre Outlook con el correo listo y marca la cotización como ENVIADA.'},
+  {tab:'cotizacion', sel:'button[onclick="convertirARouting()"]', t:'9. El cliente confirmó',
+   d:'Un clic crea el Routing con el costo y la venta ya llenos. No se vuelve a escribir nada.'},
+  {tab:'form', sel:'button[onclick="correoOperaciones()"]', t:'10. Correo a operaciones',
+   d:'Revisa el Routing, guárdalo y con "Correo a operaciones" sale el PDF y el correo para operaciones.'},
+  {tab:'bitacora', sel:'.tab[data-tab="bitacora"]', t:'11. Registros y Dashboard',
+   d:'En Registros están todos los routings guardados. En Dashboard, las ventas y la rentabilidad.'},
+  {tab:null, sel:'#estadoNube', t:'12. Guardado en la nube',
+   d:'Todo se guarda solo en la nube. Si dice "Guardado en la nube", ya está. Cualquier usuario lo ve desde su computadora.'}
+];
+let pasoTour = 0;
+
+function irPestana(id){
+  const b = document.querySelector('.tab[data-tab="'+id+'"]');
+  if(b && !b.classList.contains('active')){
+    if(id === 'clientes') return;
+    showPage(id, b);
+  }
+}
+
+function iniciarTour(){ pasoTour = 0; document.getElementById('tourCapa').classList.add('visible'); mostrarPaso(); }
+function cerrarTour(){ document.getElementById('tourCapa').classList.remove('visible'); try{localStorage.setItem('alonso_tour_visto','1');}catch(e){} }
+function pasoSiguiente(d){ pasoTour += d; if(pasoTour >= PASOS_TOUR.length) return cerrarTour(); if(pasoTour < 0) pasoTour = 0; mostrarPaso(); }
+
+function mostrarPaso(){
+  const p = PASOS_TOUR[pasoTour];
+  if(p.tab) irPestana(p.tab);
+  setTimeout(() => {
+    let el = document.querySelector(p.sel);
+    if(el && p.box){ const sec = el.closest('.qt-costo, .section'); if(sec) el = sec; }
+    const luz = document.getElementById('tourLuz'), card = document.getElementById('tourCard');
+    document.getElementById('tourTitulo').textContent = p.t;
+    document.getElementById('tourTexto').textContent = p.d;
+    document.getElementById('tourCuenta').textContent = 'Paso ' + (pasoTour+1) + ' de ' + PASOS_TOUR.length;
+    document.getElementById('tourSig').textContent = pasoTour === PASOS_TOUR.length-1 ? 'Terminar' : 'Siguiente ▸';
+    document.getElementById('tourAnt').style.visibility = pasoTour ? 'visible' : 'hidden';
+    if(!el){ luz.style.display='none'; card.style.top='30%'; card.style.left='calc(50% - 180px)'; return; }
+    el.scrollIntoView({block:'center', behavior:'instant'});
+    const r = el.getBoundingClientRect(), pad = 6;
+    const h = Math.min(r.height, window.innerHeight*0.6);
+    Object.assign(luz.style, {display:'block', top:(r.top-pad)+'px', left:(r.left-pad)+'px', width:(r.width+pad*2)+'px', height:(h+pad*2)+'px'});
+    const cw = 360, ch = card.offsetHeight || 180;
+    let top = r.top + h + 16; if(top + ch > window.innerHeight - 10) top = Math.max(10, r.top - ch - 16);
+    if(top < 10) top = 10;
+    let left = Math.min(Math.max(10, r.left), window.innerWidth - cw - 10);
+    card.style.top = top + 'px'; card.style.left = left + 'px';
+  }, p.tab ? 250 : 0);
+}
+
+function abrirVideo(){ const m=document.getElementById('videoModal'); m.classList.add('visible'); const v=m.querySelector('video'); if(!v.src) v.src = VIDEO_URL; v.play().catch(()=>{}); }
+function cerrarVideo(){ const m=document.getElementById('videoModal'); m.classList.remove('visible'); m.querySelector('video').pause(); }
+
+(function montarAyuda(){
+  const caja = document.querySelector('.top-user');
+  if(caja){
+    const bv = document.createElement('button'); bv.className='btn btn-ghost'; bv.textContent='▶ Video'; bv.onclick=abrirVideo;
+    const bt = document.createElement('button'); bt.className='btn btn-ghost'; bt.textContent='? Tutorial'; bt.onclick=iniciarTour;
+    caja.insertBefore(bt, caja.firstChild); caja.insertBefore(bv, caja.firstChild);
+  }
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="tourCapa"><div id="tourLuz"></div><div id="tourCard"><h4 id="tourTitulo"></h4><p id="tourTexto"></p>'+
+    '<div class="tour-pie"><span id="tourCuenta"></span><button class="btn btn-ghost" id="tourAnt" onclick="pasoSiguiente(-1)">◂</button>'+
+    '<button class="btn btn-ghost" onclick="cerrarTour()">Saltar</button><button class="btn btn-primary" id="tourSig" onclick="pasoSiguiente(1)">Siguiente ▸</button></div></div></div>'+
+    '<div id="videoModal" onclick="if(event.target===this)cerrarVideo()"><div class="video-caja"><div class="video-top"><b>Video tutorial: cómo usar la plataforma</b>'+
+    '<button class="btn btn-ghost" onclick="cerrarVideo()">Cerrar ✕</button></div><video controls playsinline preload="none"></video></div></div>');
+  window.addEventListener('resize', () => { if(document.getElementById('tourCapa').classList.contains('visible')) mostrarPaso(); });
+})();
+
+function tourPrimeraVez(){ try{ if(!localStorage.getItem('alonso_tour_visto')) setTimeout(iniciarTour, 800); }catch(e){} }
 
 arrancarPlataforma();
 
