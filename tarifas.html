@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarifas · Alonso Forwarding</title>
+<script src="config.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<style>
+:root{color-scheme:light;--navy:#0d2e5e;--navy-dk:#091f42;--blue-lt:#e8f0fb;--blue-bd:#b8d0f0;--bg:#f2f5f9;--sf:#fff;--line:#dce3ed;--mut:#5b6b80;--ink:#111c2b;--ok:#166534;--ok-bg:#dcfce7;--warn:#854d0e;--warn-bg:#fef3c7;--bad:#991b1b;--bad-bg:#fee2e2;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 'DM Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #257de0;outline-offset:2px}
+[hidden]{display:none!important}
+header{background:var(--navy);color:#fff}
+.barra{max-width:1180px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.marca{font-weight:700;font-size:18px;padding:14px 0}
+nav{display:flex;gap:4px;flex:1;overflow-x:auto}
+nav button{background:none;border:0;color:#c9d7ea;padding:16px 12px 13px;border-bottom:3px solid transparent;white-space:nowrap}
+nav button:hover{color:#fff}
+nav button[aria-selected=true]{color:#fff;border-color:#8cb414;font-weight:600}
+header :focus-visible{outline-color:#fff;outline-offset:-3px}
+.quien{color:#c9d7ea;font-size:14px}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:24px;line-height:1.25;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:17px;margin:36px 0 4px}
+p{margin:0}
+.nota{color:var(--mut);font-size:14px;max-width:75ch}
+.filtros{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin:18px 0 20px}
+.filtros label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.filtros select,.filtros input{height:42px;border:1px solid #b5c1d1;border-radius:6px;background:var(--sf);padding:0 10px;font-size:15px;font-weight:500;color:var(--ink);min-width:120px}
+.filtros input[type=number]{width:120px}
+.btn{height:42px;border-radius:6px;border:1px solid #b5c1d1;background:var(--sf);padding:0 16px;font-weight:500}
+.btn:hover{background:var(--blue-lt)}
+.btn.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.pri:hover{background:var(--navy-dk)}
+.btn.chico{height:32px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:default}
+.lazo{background:none;border:0;padding:0;color:#1a5fb4;text-decoration:underline;text-underline-offset:2px}
+a{color:#1a5fb4}
+.mejor{background:var(--sf);border:1px solid var(--blue-bd);border-left:6px solid var(--navy);border-radius:4px 8px 8px 4px;padding:18px 22px;display:flex;gap:10px 40px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.mejor .cifra{font-size:40px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.mejor .cifra small{font-size:16px;font-weight:500;color:var(--mut);letter-spacing:0;margin-left:6px}
+.mejor dl{display:flex;gap:10px 32px;flex-wrap:wrap;margin:0}
+.mejor dt{font-size:13px;color:var(--mut)}
+.mejor dd{margin:0;font-weight:600}
+.tabla{background:var(--sf);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-weight:500;font-size:13px;color:var(--mut);padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid #eaeff5;vertical-align:top}
+tr:last-child>td{border-bottom:0}
+.n{text-align:right;white-space:nowrap}
+td.costo{font-weight:700;font-size:17px}
+td small,.sub{display:block;color:var(--mut);font-size:13px;font-weight:400}
+tbody tr.fila{cursor:pointer}
+tbody tr.fila:hover{background:#f6f9fd}
+tr.apagada td.costo{color:var(--mut);font-weight:500}
+tr.det td{background:#f6f9fd;font-size:14px}
+.det ul{margin:0 0 8px;padding-left:18px}
+.est{display:inline-block;border-radius:4px;padding:1px 8px;font-size:13px;font-weight:600;white-space:nowrap}
+.est.ok{background:var(--ok-bg);color:var(--ok)}.est.av{background:var(--warn-bg);color:var(--warn)}.est.no{background:var(--bad-bg);color:var(--bad)}
+.vacio{padding:26px 22px;color:var(--mut)}
+.matriz td{padding:0}
+.matriz td button{width:100%;min-height:54px;background:none;border:0;text-align:right;padding:8px 14px;font-weight:600}
+.matriz td button:hover{background:var(--blue-lt)}
+.matriz td button[aria-pressed=true]{background:var(--navy);color:#fff}
+.matriz td button[aria-pressed=true] small{color:#c9d7ea}
+.matriz th[scope=row]{font-size:15px;color:var(--ink);border-bottom:1px solid #eaeff5;vertical-align:middle}
+.matriz td span{display:block;text-align:right;padding:16px 14px;color:#8899b0}
+.lienzo{background:var(--sf);border:1px solid var(--line);border-radius:8px;padding:16px 16px 8px;position:relative}
+.ley{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+.ley i,.tip i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:7px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-size:12px;fill:var(--mut)}
+.tip{position:absolute;pointer-events:none;background:var(--sf);border:1px solid #b5c1d1;border-radius:6px;padding:8px 12px;font-size:13px;box-shadow:0 4px 14px rgba(13,46,94,.16);white-space:nowrap;z-index:2}
+.tip b{font-size:14px;margin-right:6px}
+.suelta{display:block;border:2px dashed #94a7c0;border-radius:10px;background:var(--sf);padding:44px 20px;text-align:center;margin:18px 0}
+.suelta.sobre{border-color:var(--navy);background:var(--blue-lt)}
+.suelta strong{display:block;font-size:18px;margin-bottom:4px}
+.entrada{max-width:380px;margin:12vh auto 0;background:var(--sf);border:1px solid var(--line);border-radius:10px;padding:30px}
+.entrada input{width:100%;height:44px;border:1px solid #b5c1d1;border-radius:6px;padding:0 12px;margin:6px 0 14px}
+.entrada .btn{width:100%}
+.error{color:var(--bad);font-size:14px;margin:0 0 12px}
+.aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy-dk);color:#fff;border-radius:6px;padding:11px 18px;z-index:9}
+.cargando{padding:18vh 20px;text-align:center;color:var(--mut)}
+.embebido header .marca,.embebido header .quien{display:none}
+.embebido main{padding-top:16px}
+@media(max-width:720px){.ocm{display:none}.barra{gap:0 16px}nav{order:3;flex-basis:100%}.quien{margin-left:auto}td,th{padding-left:10px;padding-right:10px}.mejor .cifra{font-size:34px}.filtros label{flex:1 1 44%}.filtros select,.filtros input,.filtros input[type=number]{width:100%;min-width:0}}
+</style>
+</head>
+<body>
+<header><div class="barra"><div class="marca">Tarifas Alonso</div><nav role="tablist" aria-label="Secciones" id="nav" hidden></nav><div class="quien" id="quien"></div></div></header>
+<main id="app"><div class="cargando">Cargando tarifas…</div></main>
+<div class="aviso" id="aviso" role="status" hidden></div>
+<script>
+'use strict';
+// ---------- utilidades ----------
+var $ = function (id) { return document.getElementById(id); };
+function h(tag, at) {
+  var e = document.createElement(tag), k, i;
+  for (k in at || {}) { var v = at[k]; if (v === null || v === undefined || v === false) continue; if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v); else if (k === 'cls') e.className = v; else if (k === 'style') e.style.cssText = v; else e.setAttribute(k, v === true ? '' : v); }
+  for (i = 2; i < arguments.length; i++) [].concat(arguments[i]).forEach(function (c) { if (c !== null && c !== undefined && c !== false && c !== '') e.appendChild(typeof c === 'object' ? c : document.createTextNode(c)); });
+  return e;
+}
+function sv(tag, at, txt) { var e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (var k in at) e.setAttribute(k, at[k]); if (txt !== undefined) e.textContent = txt; return e; }
+function srv(fn) { var a = [].slice.call(arguments, 1); return fetch(window.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({fn: fn, args: a})}).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.e); return j.r; }); }
+var EMB = window.self !== window.top; if (EMB) document.documentElement.classList.add('embebido');
+function usar(tipo, x, extra) { window.parent.postMessage({app: 'alonso', tipo: tipo, x: x, extra: extra || {}}, '*'); avisa('Enviado a la cotización'); }
+function usarBtn(x) { return EMB && x.total_usd ? h('button', {cls: 'btn pri chico', style: 'margin-top:6px', onclick: function (e) { e.stopPropagation(); usar('maritimo', x, {zona: S.zona, pod: S.pod, eq: S.eq}); }}, 'Usar en cotización') : null; }
+function guarda(k, v) { try { localStorage.setItem('ta_' + k, JSON.stringify(v)); } catch (e) {} }
+function lee(k) { try { return JSON.parse(localStorage.getItem('ta_' + k)); } catch (e) { return null; } }
+function avisa(t) { var a = $('aviso'); a.textContent = t; a.hidden = false; clearTimeout(avisa.t); avisa.t = setTimeout(function () { a.hidden = true; }, 4000); }
+var MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function dia(s) { return s ? Date.parse(s + 'T00:00:00Z') / 864e5 : null; }
+function f(s) { if (!s) return ''; var p = s.split('-'); return +p[2] + ' ' + MESES[p[1] - 1]; }
+function rango(a, b) { return a && b && a !== b ? (a.slice(0, 7) === b.slice(0, 7) ? +a.slice(8) + '–' + f(b) : f(a) + ' – ' + f(b)) : b ? 'hasta ' + f(b) : 'sin fecha'; }
+function usd(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+function usd2(n) { return '$' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function minDe(a, k) { return a.reduce(function (m, x) { return !m || k(x) < k(m) ? x : m; }, null); }
+function unicos(a) { return Array.from(new Set(a)); }
+function opciones(sel, ls, val) { ls.forEach(function (o) { if (o.g) { var g = h('optgroup', {label: o.g}); opciones(g, o.o, val); sel.appendChild(g); return; } var v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o; sel.appendChild(h('option', {value: v, selected: v === val}, t)); }); return sel; }
+function campo(t, el) { return h('label', {}, t, el); }
+function eml(u) { return h('a', {href: u}, 'Abrir correo original'); }
+
+// ---------- estado ----------
+var D = null, TOK = lee('tok'), S = Object.assign({tab: 'vig', zona: 'Shanghai', pod: 'Balboa', eq: '40HQ', per: '90', apol: '', apod: 'PTY', kg: 300, m3: ''}, lee('sel') || {});
+S.emb = ''; S.todas = false;
+var PANAMA = ['Balboa', 'Colon Free Zone', 'Manzanillo (MIT)', 'Cristobal (CCT)', 'Rodman'], GEN = 'China base ports';
+var NPOD = {'Colon Free Zone': 'Zona Libre de Colón', 'Cristobal (CCT)': 'Cristóbal (CCT)'}, NEQ = {'20GP': "20' estándar", '40HQ': "40' high cube", '40NOR': "40' reefer en seco (NOR)"};
+var COLOR = {Zenith: 'var(--s1)', Tiger: 'var(--s2)', MRF: 'var(--s3)', Longsail: 'var(--s4)'}, LIBRES = ['var(--s5)', 'var(--s6)'];
+var AERO = {PTY: 'Panamá', SJO: 'San José', MGA: 'Managua', GUA: 'Guatemala', SAL: 'San Salvador', CAN: 'Guangzhou', XMN: 'Xiamen', HKG: 'Hong Kong', SHA: 'Shanghai Hongqiao', PVG: 'Shanghai Pudong', PEK: 'Beijing', SZX: 'Shenzhen'};
+var LINEA = {UC: 'LATAM Cargo Chile', QT: 'Avianca Cargo', CX: 'Cathay Pacific', LA: 'LATAM', BA: 'British Airways', AA: 'American Airlines', DL: 'Delta', D0: 'DHL Air', LH: 'Lufthansa', AC: 'Air Canada', TK: 'Turkish Airlines'};
+function npod(p) { return NPOD[p] || p; }
+function nzona(z) { return z === GEN ? 'Puertos base de China' : z; }
+function color(a) { if (!COLOR[a]) COLOR[a] = LIBRES.shift() || 'var(--mut)'; return COLOR[a]; }
+function recuerda() { guarda('sel', {tab: S.tab, zona: S.zona, pod: S.pod, eq: S.eq, per: S.per, apol: S.apol, apod: S.apod, kg: S.kg, m3: S.m3}); }
+
+function arma(j) {
+  var r = JSON.parse(j), tabla = function (t) { return t.f.map(function (x) { var o = {}; t.c.forEach(function (k, i) { o[k] = Array.isArray(x[i]) ? x[i][0] : r.dic[x[i]]; }); return o; }); };
+  r.mar = tabla(r.mar).filter(function (x) { return x.fecha; }); r.aer = tabla(r.aer).filter(function (x) { return x.fecha; });
+  r.mar.forEach(function (x) {
+    if (PANAMA.indexOf(x.pod) < 0) { var p = x.pod.split(/,(?! VE)/)[0].trim().toLowerCase(); x.pod = p.replace(/(^|[\s(])([a-zñ])/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/ Ve$/, ' VE'); }
+    if (x.naviera === 'No indicada') x.naviera = '';
+  });
+  clasifica(r); return r;
+}
+/** Lo mas reciente manda: por agente, naviera y ruta solo queda la ultima cotizacion. */
+function clasifica(r) {
+  var ult = {}, ruta = {}, kn = function (x) { return [x.agente, x.naviera, x.zona_pol, x.pod, x.equipo].join('|'); }, kr = function (x) { return [x.agente, x.zona_pol, x.pod, x.equipo].join('|'); };
+  r.mar.forEach(function (x) { var a = kn(x), b = kr(x); if (!(ult[a] > x.fecha)) ult[a] = x.fecha; if (!(ruta[b] > x.fecha)) ruta[b] = x.fecha; });
+  var hoy = dia(r.hoy);
+  r.act = r.mar.filter(function (x) { return x.fecha === ult[kn(x)]; });
+  r.act.forEach(function (x) {
+    var edad = hoy - dia(x.fecha); x.porque = [];
+    if (x.hasta ? x.hasta < r.hoy : edad > 14) { x.est = 'vencida'; return; }
+    if (x.estado !== 'Cotizado') { x.est = 'agotada'; return; }
+    if (!x.hasta) x.porque.push('El agente no indicó vencimiento');
+    if (x.fecha < ruta[kr(x)]) x.porque.push(x.agente + ' mandó precios más nuevos para esta ruta sin ' + (x.naviera ? 'incluir ' + x.naviera : 'repetir esta tarifa'));
+    if (x.volumen) x.porque.push('Solo aplica con 10 contenedores o más por BL');
+    if (x.pol === GEN) x.porque.push('El agente no detalló el puerto de salida');
+    x.est = x.porque.length ? 'confirmar' : 'vigente';
+  });
+}
+function deRuta(z, p, e) { return D.act.filter(function (x) { return (x.zona_pol === z || x.zona_pol === GEN) && x.pod === p && x.equipo === e; }); }
+
+// ---------- 1. tarifas vigentes ----------
+function selRuta(alCambiar) {
+  var zs = unicos(D.mar.map(function (x) { return x.zona_pol; })).filter(function (z) { return z !== GEN; }).sort(), ps = unicos(D.mar.map(function (x) { return x.pod; })), otros = ps.filter(function (p) { return PANAMA.indexOf(p) < 0; }).sort();
+  if (zs.indexOf(S.zona) < 0) S.zona = zs[0]; if (ps.indexOf(S.pod) < 0) S.pod = ps[0];
+  var mk = function (k, ls) { return opciones(h('select', {onchange: function () { S[k] = this.value; recuerda(); alCambiar(); }}), ls, S[k]); };
+  return [campo('Origen', mk('zona', zs)), campo('Destino', mk('pod', [{g: 'Panamá', o: PANAMA.filter(function (p) { return ps.indexOf(p) >= 0; }).map(function (p) { return [p, npod(p)]; })}, {g: 'Otros destinos', o: otros}])), campo('Equipo', mk('eq', Object.keys(NEQ).map(function (e) { return [e, NEQ[e]]; })))];
+}
+function tipoNav(x) { return (x.naviera || 'Naviera no indicada') + (x.tipo ? ', ' + x.tipo.toLowerCase() : ''); }
+function estado(x) { var m = {vigente: ['ok', 'Vigente'], confirmar: ['av', 'Confirmar'], vencida: ['no', 'Vencida'], agotada: ['no', x.estado === 'Sin salida' ? 'Sin salida' : 'Agotada']}[x.est]; return h('span', {cls: 'est ' + m[0]}, m[1]); }
+function vistaVig() {
+  var todas = deRuta(S.zona, S.pod, S.eq), sirve = function (x) { return !S.emb || ((!x.hasta || x.hasta >= S.emb) && (!x.desde || x.desde <= S.emb)); };
+  var orden = {vigente: 0, confirmar: 1, agotada: 2, vencida: 3};
+  var val = todas.filter(function (x) { return x.est !== 'vencida' && sirve(x); }), ven = todas.filter(function (x) { return x.est === 'vencida'; });
+  var mejor = minDe(val.filter(function (x) { return x.est === 'vigente'; }), function (x) { return x.total_usd; });
+  var lista = (S.todas || !val.length ? val.concat(ven) : val).sort(function (a, b) { return orden[a.est] - orden[b.est] || (a.total_usd || 1e9) - (b.total_usd || 1e9) || (a.desde < b.desde ? -1 : 1); });
+  var emb = h('input', {type: 'date', value: S.emb, onchange: function () { S.emb = this.value; pinta(); }});
+  var out = [h('h1', {}, S.zona + ' a ' + npod(S.pod)), h('p', {cls: 'nota'}, 'Es lo que le cuesta a Alonso cada contenedor, según la última cotización de cada proveedor. No es el precio de venta: falta agregar los gastos en Panamá, la ganancia y el ajuste de 1.09.'),
+    h('div', {cls: 'filtros'}, selRuta(pinta), campo('Fecha de embarque (opcional)', emb), S.emb && h('button', {cls: 'btn', onclick: function () { S.emb = ''; pinta(); }}, 'Quitar fecha'))];
+  if (mejor) out.push(h('div', {cls: 'mejor'}, h('div', {}, h('div', {cls: 'cifra'}, usd(mejor.total_usd), h('small', {}, 'por contenedor'))),
+    h('dl', {}, [['Proveedor', mejor.agente], ['Naviera', tipoNav(mejor)], ['Vigencia', rango(mejor.desde, mejor.hasta)], ['Salida', mejor.etd ? f(mejor.etd) : 'por confirmar'], ['Días libres', mejor.dias_libres || 'no indicado']].map(function (d) { return h('div', {}, h('dt', {}, d[0]), h('dd', {}, d[1])); })), usarBtn(mejor)));
+  else out.push(h('div', {cls: 'mejor'}, h('div', {}, h('strong', {}, val.length ? 'Ninguna tarifa vigente sin condiciones.' : ven.length ? 'No hay tarifa vigente para esta ruta' + (S.emb ? ' en esa fecha.' : '.') : 'Ningún proveedor ha cotizado esta ruta con este equipo.'), h('p', {cls: 'nota'}, val.length ? 'Revisa las opciones por confirmar antes de cotizar.' : ven.length ? 'Abajo están las últimas que se cotizaron, como referencia. Pide precio nuevo antes de usarlas.' : 'Prueba otro equipo u otro puerto de origen.'))));
+  if (lista.length) {
+    var tb = h('tbody');
+    lista.forEach(function (x) {
+      var det = h('tr', {cls: 'det', hidden: true}, h('td', {colspan: 7}, x.porque && x.porque.length ? h('ul', {}, x.porque.map(function (p) { return h('li', {}, p); })) : null,
+        h('p', {}, 'Flete base ' + (x.of_usd ? usd(x.of_usd) : 'sin precio') + ', profit share ' + usd(x.ps_usd) + (x.recargo_usd ? ', recargos ' + usd(x.recargo_usd) : '') + '. Cotizada el ' + f(x.fecha) + '.'),
+        (x.servicio || x.via) && h('p', {}, 'Ruta: ' + [x.servicio, x.via && 'vía ' + x.via].filter(Boolean).join(', ')), x.notas && h('p', {}, 'Notas del agente: ' + x.notas), h('p', {}, eml(x.archivo)), usarBtn(x)));
+      var btn = h('button', {cls: 'lazo', 'aria-expanded': 'false'}, 'Detalle');
+      var fila = h('tr', {cls: 'fila' + (x.est === 'vigente' ? '' : ' apagada'), onclick: function (e) { if (e.target.tagName === 'A') return; det.hidden = !det.hidden; btn.textContent = det.hidden ? 'Detalle' : 'Cerrar'; btn.setAttribute('aria-expanded', String(!det.hidden)); }},
+        h('td', {cls: 'n costo'}, x.total_usd ? usd(x.total_usd) : '—', mejor && x.total_usd && x !== mejor && x.total_usd !== mejor.total_usd && h('small', {}, (x.total_usd > mejor.total_usd ? '+' : '−') + usd(Math.abs(x.total_usd - mejor.total_usd)))),
+        h('td', {}, h('strong', {}, x.agente), h('small', {}, tipoNav(x)), x.pol !== S.zona && h('small', {}, 'Sale de ' + nzona(x.pol))),
+        h('td', {}, estado(x)), h('td', {}, rango(x.desde, x.hasta), h('small', {}, 'cotizada ' + f(x.fecha))),
+        h('td', {cls: 'ocm'}, x.etd ? f(x.etd) : '—', x.transito && h('small', {}, x.transito + ' días de tránsito')), h('td', {cls: 'ocm'}, x.dias_libres ? x.dias_libres + ' días' : '—'), h('td', {}, btn));
+      tb.appendChild(fila); tb.appendChild(det);
+    });
+    out.push(h('div', {cls: 'tabla'}, h('table', {}, h('thead', {}, h('tr', {}, h('th', {cls: 'n'}, 'Costo (USD)'), h('th', {}, 'Proveedor'), h('th', {}, 'Estado'), h('th', {}, 'Vigencia'), h('th', {cls: 'ocm'}, 'Salida'), h('th', {cls: 'ocm'}, 'Días libres'), h('th', {}, h('span', {}, '')))), tb)));
+  }
+  out.push(h('p', {style: 'margin-top:12px;display:flex;gap:20px;flex-wrap:wrap'}, val.length && ven.length ? h('button', {cls: 'lazo', onclick: function () { S.todas = !S.todas; pinta(); }}, S.todas ? 'Ocultar vencidas' : 'Mostrar también ' + ven.length + (ven.length === 1 ? ' vencida' : ' vencidas')) : null, h('button', {cls: 'lazo', onclick: function () { ir('his'); }}, 'Ver histórico de esta ruta')));
+  out.push(matriz()); return out;
+}
+function matriz() {
+  var vig = D.act.filter(function (x) { return x.est === 'vigente' && x.equipo === S.eq && PANAMA.indexOf(x.pod) >= 0; }), cub = function (z) { return unicos(vig.filter(function (x) { return x.zona_pol === z; }).map(function (x) { return x.pod; })).length; }, zs = unicos(vig.map(function (x) { return x.zona_pol; })).filter(function (z) { return z !== GEN; }).sort(function (a, b) { return cub(b) - cub(a) || (a < b ? -1 : 1); }), ps = PANAMA.filter(function (p) { return vig.some(function (x) { return x.pod === p; }); });
+  if (!vig.length) return null;
+  return h('section', {}, h('h2', {}, 'Mejor costo vigente a Panamá, ' + NEQ[S.eq]), h('p', {cls: 'nota', style: 'margin-bottom:12px'}, 'Toca un precio para ver todas las opciones de esa ruta.'),
+    h('div', {cls: 'tabla matriz'}, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Origen'), ps.map(function (p) { return h('th', {cls: 'n'}, npod(p)); }))), h('tbody', {}, zs.map(function (z) {
+      return h('tr', {}, h('th', {scope: 'row'}, z), ps.map(function (p) { var m = minDe(vig.filter(function (x) { return x.zona_pol === z && x.pod === p; }), function (x) { return x.total_usd; }); return h('td', {}, m ? h('button', {'aria-pressed': String(z === S.zona && p === S.pod), onclick: function () { S.zona = z; S.pod = p; recuerda(); pinta(); window.scrollTo(0, 0); }}, usd(m.total_usd), h('small', {}, m.agente)) : h('span', {}, '—')); }));
+    })))));
+}
+
+// ---------- 2. aereo ----------
+var CORTES = [45, 100, 300, 500, 1000];
+/** Cobro aereo: el mayor entre peso real y volumetrico (1 m3 = 167 kg); a veces conviene pagar el rango siguiente. */
+function cobroAereo(x, kg, m3) {
+  var w = Math.max(+kg || 0, (+m3 || 0) * 167), b = null;
+  CORTES.forEach(function (c) { var t = +x['k' + c]; if (!t) return; var cobra = Math.max(w, c); if (!b || cobra * t < b.total - 1e-6) b = {total: cobra * t, tarifa: t, cobra: cobra, corte: c}; });
+  if (b) b.real = w; return b;
+}
+function vistaAer() {
+  if (!D.aer.length) return [h('h1', {}, 'Tarifas aéreas'), h('p', {cls: 'nota'}, 'Todavía no hay correos con tarifas aéreas. Cárgalos en "Cargar correos".')];
+  var ult = {}; D.aer.forEach(function (x) { if (!(ult[x.agente] > x.desde)) ult[x.agente] = x.desde; });
+  var pods = unicos(D.aer.map(function (x) { return x.pod; })).sort(), pols = unicos(D.aer.filter(function (x) { return x.pod === S.apod; }).map(function (x) { return x.pol; })).sort();
+  if (pods.indexOf(S.apod) < 0) S.apod = pods[0]; if (S.apol && pols.indexOf(S.apol) < 0) S.apol = '';
+  var w = Math.max(+S.kg || 0, (+S.m3 || 0) * 167), na = function (c) { return c + (AERO[c] ? ' ' + AERO[c] : ''); };
+  var num = function (k, at) { return h('input', Object.assign({type: 'number', min: 0, inputmode: 'decimal', value: S[k], onchange: function () { S[k] = this.value; recuerda(); pinta(); }}, at)); };
+  var ls = D.aer.filter(function (x) { return x.desde === ult[x.agente] && x.pod === S.apod && (!S.apol || x.pol === S.apol); }).map(function (x) { return {x: x, c: cobroAereo(x, S.kg, S.m3), v: !x.hasta || x.hasta >= D.hoy}; }).filter(function (o) { return o.c; }).sort(function (a, b) { return b.v - a.v || a.c.total - b.c.total; });
+  var previa = function (x, c) { var a = D.aer.filter(function (y) { return y.agente === x.agente && y.pol === x.pol && y.pod === x.pod && y.aerolinea === x.aerolinea && y.condicion === x.condicion && y.desde < x.desde && +y['k' + c]; }).sort(function (p, q) { return p.desde < q.desde ? 1 : -1; })[0]; return a ? {d: +x['k' + c] - +a['k' + c], f: a.desde} : null; };
+  var vig = ls.some(function (o) { return o.v; }), m = ls[0];
+  var out = [h('h1', {}, 'Aéreo a ' + na(S.apod)), h('p', {cls: 'nota'}, 'Es lo que le cuesta a Alonso el flete. Se cobra por el mayor entre el peso real y el volumen (1 m³ equivale a 167 kg). No es el precio de venta: falta agregar profit share, recogida, gastos en Panamá y ganancia.'),
+    h('div', {cls: 'filtros'}, campo('Origen', opciones(h('select', {onchange: function () { S.apol = this.value; recuerda(); pinta(); }}), [['', 'Todos']].concat(pols.map(function (p) { return [p, na(p)]; })), S.apol)), campo('Destino', opciones(h('select', {onchange: function () { S.apod = this.value; recuerda(); pinta(); }}), pods.map(function (p) { return [p, na(p)]; }), S.apod)), campo('Peso (kg)', num('kg', {step: 'any'})), campo('Volumen (m³)', num('m3', {step: 'any'})))];
+  if (!w) return out.concat(h('p', {cls: 'nota'}, 'Escribe el peso o el volumen para calcular el flete.'));
+  if (m) out.push(h('div', {cls: 'mejor'}, h('div', {cls: 'cifra'}, usd2(m.c.total), h('small', {}, usd2(m.c.tarifa) + ' por kg')), h('dl', {}, [['Aerolínea', (LINEA[m.x.aerolinea] || '') + ' ' + m.x.aerolinea], ['Ruta', m.x.ruta], ['Tránsito', m.x.transito + ' días'], [m.v ? 'Vigencia' : 'Venció', m.v ? rango(m.x.desde, m.x.hasta) : f(m.x.hasta)]].map(function (d) { return h('div', {}, h('dt', {}, d[0]), h('dd', {}, d[1])); })), EMB && h('button', {cls: 'btn pri chico', onclick: function () { usar('aereo', m.x, {kg: S.kg, m3: S.m3, cobra: m.c.cobra, tarifa: m.c.tarifa, total: m.c.total}); }}, 'Usar en cotización'), !vig && h('p', {style: 'flex-basis:100%'}, h('span', {cls: 'est no'}, 'Vencida'), ' Es la última tarifa recibida. Pide precio nuevo antes de cotizar.')));
+  out.push(h('div', {cls: 'tabla'}, h('table', {}, h('thead', {}, h('tr', {}, ['Flete', 'Por kg', 'Cobrable'].map(function (t) { return h('th', {cls: 'n'}, t); }), h('th', {}, 'Aerolínea'), h('th', {}, 'Ruta'), h('th', {cls: 'ocm'}, 'Tránsito'), h('th', {cls: 'ocm'}, 'Frecuencia'), h('th', {}, 'Vigencia'))), h('tbody', {}, ls.map(function (o) {
+    var x = o.x, c = o.c, p = previa(x, c.corte);
+    return h('tr', {cls: o.v ? '' : 'apagada'}, h('td', {cls: 'n costo'}, usd2(c.total)), h('td', {cls: 'n'}, usd2(c.tarifa), p && h('small', {}, Math.abs(p.d) < .005 ? 'igual que el ' + f(p.f) : (p.d > 0 ? '+' : '−') + usd2(Math.abs(p.d)) + ' desde el ' + f(p.f))), h('td', {cls: 'n'}, Math.ceil(c.cobra).toLocaleString('en-US') + ' kg', c.cobra > c.real && h('small', {}, 'paga el rango +' + c.corte)),
+      h('td', {}, h('strong', {}, x.aerolinea), LINEA[x.aerolinea] && h('small', {}, LINEA[x.aerolinea]), x.condicion && h('small', {}, 'Solo ' + x.condicion.toLowerCase())), h('td', {}, x.ruta, h('small', {}, x.agente)), h('td', {cls: 'ocm'}, x.transito + ' días'), h('td', {cls: 'ocm'}, /daily/i.test(x.frecuencia) ? 'Diaria' : x.frecuencia.replace(/^D/, 'Días ').replace(/(\d)(?=\d)/g, '$1, ')), h('td', {}, o.v ? rango(x.desde, x.hasta) : h('span', {cls: 'est no'}, 'Venció ' + f(x.hasta)), h('small', {}, eml(x.archivo))));
+  })))));
+  return out;
+}
+
+// ---------- 3. historico ----------
+function vistaHis() {
+  var desde = S.per === 'todo' ? '' : new Date((dia(D.hoy) - +S.per) * 864e5).toISOString().slice(0, 10);
+  var r = D.mar.filter(function (x) { return x.zona_pol === S.zona && x.pod === S.pod && x.equipo === S.eq && x.total_usd && !x.volumen && x.fecha >= desde; });
+  var out = [h('h1', {}, 'Histórico de ' + S.zona + ' a ' + npod(S.pod)), h('p', {cls: 'nota'}, 'Cada punto es el costo más bajo que un proveedor cotizó ese día, vigente o no. No incluye tarifas que exigen 10 contenedores o más.'),
+    h('div', {cls: 'filtros'}, campo('Período', opciones(h('select', {onchange: function () { S.per = this.value; recuerda(); pinta(); }}), [['30', 'Últimos 30 días'], ['90', 'Últimos 90 días'], ['365', 'Último año'], ['todo', 'Todo']], S.per)), selRuta(pinta))];
+  if (!r.length) return out.concat(h('div', {cls: 'tabla vacio'}, 'No hay cotizaciones de esta ruta en el período. Amplía el período o cambia el equipo.'));
+  var ags = unicos(r.map(function (x) { return x.agente; })).sort(function (a, b) { return Object.keys(COLOR).indexOf(a) - Object.keys(COLOR).indexOf(b); });
+  var series = ags.map(function (a) { var m = {}; r.forEach(function (x) { if (x.agente === a && (!m[x.fecha] || x.total_usd < m[x.fecha].total_usd)) m[x.fecha] = x; }); return {a: a, p: Object.keys(m).sort().map(function (k) { return m[k]; })}; });
+  out.push(grafica(series));
+  // semanas: quien fue el mas barato
+  var sem = {}; r.forEach(function (x) { var k = Math.floor((dia(x.fecha) + 3) / 7); (sem[k] = sem[k] || []).push(x); });
+  var gana = {}, part = 0; Object.keys(sem).forEach(function (k) { var min = Math.min.apply(null, sem[k].map(function (x) { return x.total_usd; })); if (unicos(sem[k].map(function (x) { return x.agente; })).length < 2) return; part++; unicos(sem[k].filter(function (x) { return x.total_usd === min; }).map(function (x) { return x.agente; })).forEach(function (a) { gana[a] = (gana[a] || 0) + 1; }); });
+  var res = function (p) { var v = p.map(function (x) { return x.total_usd; }), u = p[p.length - 1], o = p[0]; return {n: p.length, min: Math.min.apply(null, v), med: v.reduce(function (a, b) { return a + b; }, 0) / v.length, max: Math.max.apply(null, v), u: u, d: u.total_usd - o.total_usd, o: o}; };
+  var tab = function (tit, nota, filas, col) { return h('section', {}, h('h2', {}, tit), h('p', {cls: 'nota', style: 'margin-bottom:12px'}, nota), h('div', {cls: 'tabla'}, h('table', {}, h('thead', {}, h('tr', {}, col.map(function (c, i) { return h('th', {cls: i ? 'n' : ''}, c); }))), h('tbody', {}, filas)))); };
+  var celdas = function (q) { return [h('td', {cls: 'n'}, usd(q.u.total_usd), h('small', {}, f(q.u.fecha))), h('td', {cls: 'n'}, q.n > 1 ? (q.d === 0 ? 'sin cambio' : (q.d > 0 ? '+' : '−') + usd(Math.abs(q.d))) : '—', q.n > 1 && h('small', {}, 'desde el ' + f(q.o.fecha))), h('td', {cls: 'n'}, usd(q.min)), h('td', {cls: 'n'}, usd(q.med)), h('td', {cls: 'n'}, usd(q.max)), h('td', {cls: 'n'}, q.n)]; };
+  var cols = ['Último', 'Cambio', 'Mínimo', 'Promedio', 'Máximo', 'Días cotizados'];
+  out.push(tab('Por proveedor', part ? 'En ' + part + (part === 1 ? ' semana' : ' semanas') + ' hubo al menos dos proveedores para comparar.' : 'Aún no hay semanas con dos proveedores para comparar.', series.map(function (s) { return h('tr', {}, h('td', {}, h('strong', {}, s.a)), celdas(res(s.p)), h('td', {cls: 'n'}, part ? (gana[s.a] || 0) + ' de ' + part : '—')); }), ['Proveedor'].concat(cols, 'Semanas más barato')));
+  var nav = {}; r.forEach(function (x) { var k = x.naviera || 'No indicada', m = nav[k] = nav[k] || {}; if (!m[x.fecha] || x.total_usd < m[x.fecha].total_usd) m[x.fecha] = x; });
+  var ns = Object.keys(nav).map(function (k) { return {k: k, q: res(Object.keys(nav[k]).sort().map(function (d) { return nav[k][d]; }))}; }).sort(function (a, b) { return a.q.med - b.q.med; });
+  out.push(tab('Por naviera', 'Ordenadas de menor a mayor costo promedio.', ns.map(function (o) { return h('tr', {}, h('td', {}, h('strong', {}, o.k)), celdas(o.q)); }), ['Naviera'].concat(cols)));
+  return out;
+}
+function grafica(series) {
+  var W = Math.max(320, Math.min(1140, ($('app').clientWidth || 1000) - 74)), H = W < 600 ? 260 : 330, L = 52, R = W < 600 ? 14 : 84, T = 12, B = 28;
+  var pts = [].concat.apply([], series.map(function (s) { return s.p; })), xs = unicos(pts.map(function (p) { return p.fecha; })).sort(), ys = pts.map(function (p) { return p.total_usd; });
+  var x0 = dia(xs[0]), x1 = dia(xs[xs.length - 1]); if (x0 === x1) { x0 -= 3; x1 += 3; }
+  var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), paso = [100, 250, 500, 1000, 2000].filter(function (p) { return (hi - lo) / p <= 5; })[0] || 5000; lo = Math.floor(lo / paso) * paso; hi = Math.ceil(hi / paso) * paso; if (lo === hi) hi += paso;
+  var X = function (d) { return L + (dia(d) - x0) / (x1 - x0) * (W - L - R); }, Y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
+  var g = sv('svg', {viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Costo más bajo por proveedor en el tiempo. Los valores están en la tabla de abajo.'});
+  for (var v = lo; v <= hi; v += paso) { g.appendChild(sv('line', {x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: '#e4eaf2'})); g.appendChild(sv('text', {x: L - 8, y: Y(v) + 4, 'text-anchor': 'end'}, usd(v))); }
+  var nt = W < 600 ? 4 : 7; for (var i = 0; i < nt; i++) { var d = new Date(Math.round(x0 + (x1 - x0) * i / (nt - 1)) * 864e5).toISOString().slice(0, 10); g.appendChild(sv('text', {x: X(d), y: H - 6, 'text-anchor': 'middle'}, f(d))); }
+  var fin = [];
+  series.forEach(function (s) {
+    g.appendChild(sv('path', {d: s.p.map(function (p, i) { return (i ? 'L' : 'M') + X(p.fecha).toFixed(1) + ' ' + Y(p.total_usd).toFixed(1); }).join(''), fill: 'none', style: 'stroke:' + color(s.a), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
+    s.p.forEach(function (p) { g.appendChild(sv('circle', {cx: X(p.fecha), cy: Y(p.total_usd), r: 4, style: 'fill:' + color(s.a), stroke: '#fff', 'stroke-width': 2})); });
+    var u = s.p[s.p.length - 1]; fin.push({a: s.a, x: X(u.fecha), y: Y(u.total_usd)});
+  });
+  if (R > 20) { fin.sort(function (a, b) { return a.y - b.y; }); fin.forEach(function (e, i) { e.t = i ? Math.max(e.y, fin[i - 1].t + 15) : e.y; g.appendChild(sv('text', {x: W - R + 12, y: e.t + 4, style: 'fill:var(--ink);font-size:13px'}, e.a)); if (W - R - e.x > 6 || Math.abs(e.t - e.y) > 3) g.appendChild(sv('line', {x1: e.x + 6, x2: W - R + 8, y1: e.y, y2: e.t, stroke: '#b5c1d1', 'stroke-dasharray': '2 3'})); }); }
+  var guia = sv('line', {y1: T, y2: H - B, stroke: '#8899b0', visibility: 'hidden'}); g.appendChild(guia);
+  var tip = h('div', {cls: 'tip', hidden: true}), caja = h('div', {cls: 'lienzo', tabindex: 0, 'aria-label': 'Gráfica. Usa las flechas izquierda y derecha para leer cada fecha.'}, h('div', {cls: 'ley'}, series.map(function (s) { return h('span', {}, h('i', {style: 'background:' + color(s.a)}), s.a); })), g, tip), act = -1;
+  var ver = function (i) {
+    act = i; var d = xs[i], x = X(d); guia.setAttribute('x1', x); guia.setAttribute('x2', x); guia.setAttribute('visibility', 'visible');
+    tip.textContent = ''; tip.appendChild(h('div', {cls: 'sub'}, f(d) + ' ' + d.slice(0, 4)));
+    series.forEach(function (s) { var p = s.p.filter(function (q) { return q.fecha === d; })[0]; if (p) tip.appendChild(h('div', {}, h('i', {style: 'background:' + color(s.a)}), h('b', {}, usd(p.total_usd)), s.a + (p.naviera ? ', ' + p.naviera : ''))); });
+    tip.hidden = false; var b = g.getBoundingClientRect(), c = caja.getBoundingClientRect(), px = b.left - c.left + x * b.width / W; tip.style.left = Math.max(4, px + 14 + tip.offsetWidth > c.width ? px - tip.offsetWidth - 14 : px + 14) + 'px'; tip.style.top = '56px';
+  };
+  var fuera = function () { tip.hidden = true; guia.setAttribute('visibility', 'hidden'); act = -1; };
+  g.addEventListener('pointermove', function (e) { var b = g.getBoundingClientRect(), mx = (e.clientX - b.left) * W / b.width, k = 0; xs.forEach(function (d, i) { if (Math.abs(X(d) - mx) < Math.abs(X(xs[k]) - mx)) k = i; }); ver(k); });
+  g.addEventListener('pointerleave', fuera); caja.addEventListener('blur', fuera);
+  caja.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') ver(Math.min(xs.length - 1, act + 1)); else if (e.key === 'ArrowLeft') ver(act < 0 ? xs.length - 1 : Math.max(0, act - 1)); else return; e.preventDefault(); });
+  return caja;
+}
+
+// ---------- 4. carga ----------
+var COLA = [], OCUPADO = false;
+function vistaCar() {
+  var inp = h('input', {type: 'file', multiple: true, accept: '.eml,message/rfc822', style: 'position:absolute;opacity:0;width:1px;height:1px', onchange: function () { sube(this.files); this.value = ''; }});
+  var z = h('label', {cls: 'suelta', ondragover: function (e) { e.preventDefault(); z.classList.add('sobre'); }, ondragleave: function () { z.classList.remove('sobre'); }, ondrop: function (e) { e.preventDefault(); z.classList.remove('sobre'); sube(e.dataTransfer.files); }}, h('strong', {}, 'Suelta aquí los correos .eml'), h('span', {}, 'o haz clic para elegirlos. Puedes cargar varios a la vez.'), inp);
+  return [h('h1', {}, 'Cargar correos'), h('p', {cls: 'nota'}, 'Los correos que llegan a tarifas.alonso@gmail.com entran solos cada hora. Usa esta página para el histórico o para un correo que falte. Los repetidos se detectan y no se duplican.'), z,
+    h('div', {id: 'cola'}, COLA.length ? tablaCola() : null),
+    h('h2', {}, 'Correos recibidos por proveedor'), h('div', {cls: 'tabla', style: 'margin:12px 0 16px'}, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Proveedor'), h('th', {cls: 'n'}, 'Correos'), h('th', {cls: 'n'}, 'Último correo'))), h('tbody', {}, D.correos.sort(function (a, b) { return a.ultimo < b.ultimo ? 1 : -1; }).map(function (c) { var d = dia(D.hoy) - dia(c.ultimo); return h('tr', {}, h('td', {}, h('strong', {}, c.agente)), h('td', {cls: 'n'}, c.n), h('td', {cls: 'n'}, f(c.ultimo), h('small', {}, d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'))); })))),
+    h('button', {cls: 'btn', onclick: function () { var b = this; b.disabled = true; b.textContent = 'Buscando…'; srv('buscarCorreos', TOK).then(recarga).then(function () { avisa('Bandeja revisada'); pinta(); }, function (e) { b.disabled = false; b.textContent = 'Buscar correos nuevos ahora'; falla(e); }); }}, 'Buscar correos nuevos ahora')];
+}
+function tablaCola() { return h('div', {cls: 'tabla'}, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Archivo'), h('th', {}, 'Resultado'))), h('tbody', {}, COLA.map(function (c) { return h('tr', {}, h('td', {}, c.n), h('td', {}, h('span', {cls: 'est ' + (/^(Listo|Ya estaba)/.test(c.e) ? 'ok' : /^(Esperando|Subiendo|En cola)/.test(c.e) ? 'av' : 'no')}, c.e))); })))); }
+function refCola() { var q = $('cola'); if (q) { q.textContent = ''; q.appendChild(tablaCola()); } }
+function sube(fs) {
+  [].forEach.call(fs, function (x) { COLA.push({n: x.name, x: x, e: 'Esperando', ids: []}); }); refCola();
+  if (OCUPADO) return; OCUPADO = true;
+  var sig = function () {
+    var c = COLA.filter(function (q) { return q.e === 'Esperando'; })[0]; if (!c) return Promise.resolve();
+    if (!/\.eml$/i.test(c.n)) { c.e = 'Debe ser un archivo .eml'; refCola(); return sig(); }
+    if (c.x.size > 35e6) { c.e = 'Pesa más de 35 MB'; refCola(); return sig(); }
+    c.e = 'Subiendo'; refCola();
+    return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = no; r.readAsText(c.x); }).then(function (t) { return srv('cargarEml', TOK, c.n, t); }).then(function (r) { c.e = r.estado; c.ids = r.ids || []; }, function (e) { if (/SESION/.test(e && e.message)) throw e; c.e = 'No se pudo subir. Vuelve a intentarlo'; }).then(function () { c.x = null; refCola(); return sig(); });
+  };
+  var saca = function (v) { var p = COLA.filter(function (c) { return c.e === 'En cola'; }), ids = [].concat.apply([], p.map(function (c) { return c.ids; })); if (!ids.length || v > 12) return; return srv('extraerAhora', TOK, ids).then(function (r) { p.forEach(function (c) { var e = c.ids.map(function (i) { return r.estados[i] || ''; }); if (e.some(function (x) { return x === 'Pendiente'; })) return; c.e = e.some(function (x) { return /^Extraido/.test(x); }) ? 'Listo: ' + e.reduce(function (n, x) { return n + (+(/Extraido: (\d+)/.exec(x) || [])[1] || 0); }, 0) + ' tarifas' : e.some(function (x) { return /^Error/.test(x); }) ? 'No se pudo leer' : 'Listo, sin tarifas'; }); refCola(); if (r.faltan) return saca(v + 1); }); };
+  sig().then(function () { return saca(0); }).then(recarga).then(function () { OCUPADO = false; avisa('Carga terminada'); if (S.tab === 'car') pinta(); }).catch(function (e) { OCUPADO = false; falla(e); });
+}
+
+// ---------- 5. administracion ----------
+function vistaAdm() {
+  var g = {}; D.revisar.forEach(function (x) { var k = x[2] + '|' + x[3]; (g[k] = g[k] || {x: x, n: 0}).n++; });
+  var ls = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.x[0] < b.x[0] ? 1 : -1; }), aer = ls.filter(function (o) { return /tarifa aerea/.test(o.x[3]); }); ls = ls.filter(function (o) { return aer.indexOf(o) < 0; });
+  return [h('h1', {}, 'Administración'), h('p', {cls: 'nota'}, 'Lo que el lector no pudo interpretar. Abre el correo, y si era una firma, una foto o un precio que no hace falta, márcalo como resuelto.'), h('p', {style: 'margin-top:8px'}, h('a', {href: D.hoja}, 'Abrir la base de datos en Google Sheets')),
+    h('h2', {}, ls.length + (ls.length === 1 ? ' caso' : ' casos') + ' por revisar'), ls.length ? h('div', {cls: 'tabla', style: 'margin-top:12px'}, h('table', {}, h('thead', {}, h('tr', {}, ['Fecha', 'Proveedor', 'Caso', ''].map(function (t) { return h('th', {}, t); }))), h('tbody', {}, ls.map(function (o) {
+      var x = o.x, im = /^imagen/.test(x[2]);
+      return h('tr', {}, h('td', {style: 'white-space:nowrap'}, f(x[0])), h('td', {}, h('strong', {}, x[1])), h('td', {}, im ? 'Imagen que puede ser tarifa, firma o foto' : x[3], h('small', {}, x[4] + (o.n > 1 ? ' (aparece ' + o.n + ' veces)' : '')), h('small', {}, eml(x[5]))), h('td', {}, h('button', {cls: 'btn chico', onclick: function () { var b = this; b.disabled = true; srv('resolver', TOK, x[2], x[3]).then(function () { D.revisar = D.revisar.filter(function (y) { return y[2] !== x[2] || y[3] !== x[3]; }); avisa('Marcado como resuelto'); pinta(); }, function (e) { b.disabled = false; falla(e); }); }}, 'Resuelto')));
+    })))) : h('p', {cls: 'nota'}, 'Nada pendiente.'),
+    D.atascados.length ? h('section', {}, h('h2', {}, 'Correos que no entraron'), h('div', {cls: 'tabla', style: 'margin-top:12px'}, h('table', {}, h('thead', {}, h('tr', {}, ['Fecha', 'De', 'Asunto', 'Motivo'].map(function (t) { return h('th', {}, t); }))), h('tbody', {}, D.atascados.map(function (x) { return h('tr', {}, h('td', {style: 'white-space:nowrap'}, f(x[0])), x.slice(1).map(function (t) { return h('td', {}, t); })); }))))) : null];
+}
+
+// ---------- arranque ----------
+var VISTAS = {vig: ['Tarifas vigentes', vistaVig], aer: ['Aéreo', vistaAer], his: ['Histórico', vistaHis], car: ['Cargar correos', vistaCar], adm: ['Administración', vistaAdm]};
+function ir(t) { S.tab = t; recuerda(); pinta(); window.scrollTo(0, 0); }
+function pinta() {
+  if (S.tab === 'adm' && !D.usuario.admin || !VISTAS[S.tab]) S.tab = 'vig';
+  var n = $('nav'); n.hidden = false; n.textContent = ''; Object.keys(VISTAS).forEach(function (k) { if (k !== 'adm' || D.usuario.admin) n.appendChild(h('button', {role: 'tab', 'aria-selected': String(k === S.tab), onclick: function () { ir(k); }}, VISTAS[k][0])); });
+  $('quien').textContent = D.usuario.nombre; var a = $('app'); a.textContent = ''; VISTAS[S.tab][1]().forEach(function (e) { if (e) a.appendChild(e); });
+}
+function recarga() { return srv('datos', TOK).then(function (j) { D = arma(j); }); }
+function falla(e) { if (/SESION/.test(e && e.message)) return entrada(); avisa('No se pudo completar. ' + (e && e.message || 'Revisa tu conexión.')); }
+function entrada(msg) {
+  $('nav').hidden = true; $('quien').textContent = ''; var c = h('input', {type: 'password', id: 'clave', autocomplete: 'current-password', required: true}), b = h('button', {cls: 'btn pri'}, 'Entrar');
+  var fm = h('form', {cls: 'entrada', onsubmit: function (e) { e.preventDefault(); b.disabled = true; b.textContent = 'Entrando…'; srv('entrar', c.value).then(function (t) { TOK = t; guarda('tok', t); arranca(); }, function (er) { entrada(er.message.replace(/^\w*Error: /, '')); }); }}, h('h1', {}, 'Entrar'), h('p', {cls: 'nota', style: 'margin-bottom:18px'}, 'Escribe tu clave de acceso.'), msg && h('p', {cls: 'error', role: 'alert'}, msg), h('label', {for: 'clave'}, 'Clave'), c, b);
+  var a = $('app'); a.textContent = ''; a.appendChild(fm); c.focus();
+}
+function arranca() {
+  $('app').textContent = ''; $('app').appendChild(h('div', {cls: 'cargando'}, 'Cargando tarifas…'));
+  recarga().then(pinta, function (e) { if (/SESION/.test(e && e.message)) return entrada(); $('app').textContent = ''; $('app').appendChild(h('div', {cls: 'cargando'}, h('p', {}, 'No se pudieron cargar las tarifas. ' + (e && e.message || '')), h('p', {style: 'margin-top:14px'}, h('button', {cls: 'btn', onclick: arranca}, 'Reintentar')))); });
+}
+var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (D && S.tab === 'his') pinta(); }, 200); });
+arranca();
+</script>
+</body>
+</html>

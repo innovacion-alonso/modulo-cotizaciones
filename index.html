@@ -1,0 +1,3572 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alonso Forwarding – Plataforma de cotización</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="logo.png">
+<script src="config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --navy:     #0d2e5e;   /* header/section bars = same as Export PDF btn */
+  --navy-dk:  #091f42;   /* hover */
+  --blue-lt:  #e8f0fb;
+  --blue-bd:  #b8d0f0;
+  --bg:       #f2f5f9;
+  --surface:  #ffffff;
+  --gray:     #dce3ed;
+  --gray-mid: #8899b0;
+  --text:     #111c2b;
+  --text-mid: #445569;
+  --green:    #166534;
+  --green-bg: #dcfce7;
+  --red:      #991b1b;
+  --red-bg:   #fee2e2;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:13px;line-height:1.6;}
+
+/* ── TOP BAR ── */
+.top-bar{background:#ffffff;height:62px;padding:0 26px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;border-bottom:1px solid #dce3ed;box-shadow:0 2px 8px rgba(13,46,94,.08);}
+.logo-img{height:30px;width:auto;display:block;}
+.doc-badge{font-family:'DM Mono',monospace;font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--navy);padding:3px 12px;border-radius:20px;}
+.top-right{display:flex;align-items:center;gap:7px;}
+
+/* TABS */
+.tabs{background:var(--navy);border-top:none;display:flex;padding:0 20px;gap:2px;}
+.tab{font-size:13px;font-weight:500;padding:10px 22px;border:none;background:transparent;color:rgba(255,255,255,.45);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;}
+.tab:hover{color:rgba(255,255,255,.8);}
+.tab.active{color:#fff;border-bottom-color:rgba(255,255,255,.7);}
+
+/* TYPE BAR */
+.type-bar{background:var(--navy);border-top:1px solid rgba(255,255,255,.1);padding:8px 26px;display:flex;align-items:center;gap:14px;}
+.type-label{font-size:11px;font-weight:500;letter-spacing:.06em;color:rgba(255,255,255,.5);}
+.type-opts{display:flex;}
+.type-opt{font-size:12px;font-weight:500;padding:5px 16px;border:1.5px solid rgba(255,255,255,.2);background:transparent;color:rgba(255,255,255,.4);cursor:pointer;transition:all .12s;margin-left:-1.5px;}
+.type-opt:first-child{border-radius:5px 0 0 5px;}
+.type-opt:last-child{border-radius:0 5px 5px 0;}
+.type-opt.on{background:var(--navy);color:#fff;border-color:var(--navy);z-index:1;position:relative;}
+.type-opt:hover:not(.on){color:var(--navy);border-color:var(--navy);}
+
+/* SAVE BANNER */
+.save-banner{display:none;position:fixed;bottom:60px;left:50%;transform:translateX(-50%);z-index:999;background:var(--green-bg);border:1px solid #bbf7d0;border-radius:8px;padding:10px 24px;font-size:13px;font-weight:500;color:var(--green);align-items:center;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.15);white-space:nowrap;}
+.save-banner.show{display:flex;animation:slideUp .25s ease;}@keyframes slideUp{from{opacity:0;transform:translateX(-50%) translateY(10px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}
+
+/* PAGES */
+.page{display:none;}
+.page.active{display:block;}
+
+/* WRAP */
+.wrap{max-width:1060px;margin:0 auto;padding:22px 20px 60px;}
+.wrap-wide{max-width:1200px;margin:0 auto;padding:22px 20px 60px;}
+
+/* BTN */
+.btn{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;padding:7px 18px;border-radius:6px;border:1.5px solid transparent;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn-ghost{background:transparent;border-color:var(--gray);color:var(--text-mid);}
+.btn-ghost:hover{border-color:var(--navy);color:var(--navy);}
+.btn-primary{background:var(--navy);color:#fff;border-color:var(--navy);}
+.btn-primary:hover{background:var(--navy-dk);}
+.btn-save{background:var(--green);color:#fff;border-color:var(--green);}
+.btn-save:hover{background:#14803f;}
+.btn-inline{font-size:11px;font-weight:600;padding:5px 12px;border-radius:5px;border:1.5px solid var(--gray);background:var(--surface);color:var(--text-mid);cursor:pointer;transition:all .12s;}
+.btn-inline:hover{border-color:var(--navy);color:var(--navy);}
+.btn-inline.active-btn{background:var(--navy);color:#fff;border-color:var(--navy);}
+
+/* ID ROW */
+.id-row{background:var(--surface);border:1px solid var(--gray);border-left:4px solid var(--navy);border-radius:8px;padding:11px 18px;margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.id-field{display:flex;align-items:center;gap:8px;}
+.id-field label{font-size:10px;font-weight:500;letter-spacing:.03em;text-transform:uppercase;color:var(--gray-mid);white-space:nowrap;}
+.id-field input,.id-field select{font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--text);background:var(--blue-lt);border:1.5px solid var(--blue-bd);border-radius:5px;padding:8px 8px;height:38px;outline:none;transition:border-color .15s;min-width:0;}
+.id-field input:focus,.id-field select:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(20,89,168,.1);}
+#routingId{width:140px;background:#fff0d6;border-color:#f0c050;font-weight:600;font-size:13px;font-family:'DM Sans',sans-serif;}
+#routingDate{width:130px;font-family:'DM Sans',sans-serif;}
+#comercialSupport{width:170px;font-family:'DM Sans',sans-serif;}
+
+/* SECTION */
+.section{background:var(--surface);border:1px solid var(--gray);border-radius:8px;overflow:hidden;margin-bottom:14px;box-shadow:0 1px 4px rgba(11,25,41,.05);}
+.sec-head{background:var(--navy);padding:8px 16px;display:flex;align-items:center;gap:10px;}
+.sec-num{font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;color:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.15);width:20px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:3px;flex-shrink:0;}
+.sec-title{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.82);}
+
+.sec-body{padding:16px;}
+
+/* TWO COL */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+@media(max-width:640px){.two-col{grid-template-columns:1fr;}}
+.two-col .section{margin-bottom:0;}
+
+/* GRIDS */
+.fg{display:grid;gap:10px;align-items:start;}
+.fg-2{grid-template-columns:1fr 1fr;align-items:start;}
+.fg-3{grid-template-columns:1fr 1fr 1fr;align-items:start;}
+.fg-4{grid-template-columns:1fr 1fr 1fr 1fr;align-items:start;}
+.span2{grid-column:span 2;}
+.span3{grid-column:span 3;}
+.span4{grid-column:span 4;}
+@media(max-width:640px){.fg-2,.fg-3,.fg-4{grid-template-columns:1fr;}.span2,.span3,.span4{grid-column:span 1;}}
+
+/* FIELD */
+.f{display:flex;flex-direction:column;gap:4px;}
+.f label{font-size:11px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--gray-mid);}
+.f input,.f select,.f textarea{font-family:'DM Sans',sans-serif;font-size:13px;font-weight:400;color:var(--text);background:var(--bg);border:1.5px solid var(--gray);border-radius:6px;padding:8px 10px;height:38px;outline:none;transition:border-color .15s,background .15s;width:100%;}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--navy);background:#fff;box-shadow:0 0 0 3px rgba(20,89,168,.09);}
+.f textarea{resize:vertical;min-height:72px;height:auto;}
+
+/* COST TABLE — item editable, rest fixed */
+.data-table{width:100%;border-collapse:collapse;}
+.data-table thead th{font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--navy);padding:9px 10px;text-align:left;}
+.data-table thead th.r{text-align:right;}
+.data-table tbody tr{border-bottom:1px solid var(--bg);}
+.data-table tbody tr:nth-child(even){background:var(--bg);}
+.data-table tbody tr:hover{background:var(--blue-lt);}
+.data-table td{padding:4px 8px;vertical-align:middle;}
+/* item input */
+.data-table td input.item-input{font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:transparent;border:1.5px solid transparent;border-radius:4px;padding:6px 6px;height:34px;width:100%;outline:none;transition:all .12s;}
+.data-table td input.item-input:focus,.data-table td input.fixed-input:focus{background:#fff;border-color:var(--navy);box-shadow:0 0 0 2px rgba(20,89,168,.1);}
+/* fixed cells (readonly display) */
+.data-table td input.fixed-input{font-family:'DM Sans',sans-serif;font-size:13px;font-weight:400;color:var(--text);background:transparent;border:1.5px solid transparent;border-radius:4px;padding:6px 6px;height:34px;width:100%;outline:none;text-align:right;transition:all .12s;}
+.data-table td.total-cell{text-align:right;font-weight:600;font-size:13px;color:var(--navy);white-space:nowrap;font-family:'DM Sans',sans-serif;}
+.tfoot-row td{font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;background:var(--navy);color:rgba(255,255,255,.6);padding:9px 10px;}
+.tfoot-row td.total-val{text-align:right;font-size:14px;color:#fff;font-family:'DM Sans',sans-serif;font-weight:600;}
+.tfoot-row td.hide{display:none;}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--gray);font-size:15px;padding:0 4px;transition:color .12s;}
+.del-btn:hover{color:var(--red);}
+.drag-handle{cursor:grab;color:var(--gray);font-size:14px;padding:0 4px 0 6px;user-select:none;vertical-align:middle;display:inline-block;}
+.drag-handle:active{cursor:grabbing;}
+tr.drag-over{outline:2px dashed var(--accent);background:rgba(0,180,220,.06);}
+.add-row{font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;background:none;border:1.5px dashed var(--gray);color:var(--gray-mid);border-radius:5px;padding:6px 14px;cursor:pointer;margin-top:10px;transition:all .12s;}
+.add-row:hover{border-color:var(--navy);color:var(--navy);}
+
+/* SUMMARY */
+.summary{background:var(--navy);border-radius:8px;margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden;}
+@media(max-width:480px){.summary{grid-template-columns:1fr;}}
+.sum-item{padding:11px 16px;border-right:1px solid rgba(255,255,255,.08);}
+.sum-item:last-child{border-right:none;}
+.sum-label{font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.5);margin-bottom:4px;}
+.sum-val{font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;color:#fff;}
+.profit-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 13px;border-radius:6px;margin-top:2px;}
+.profit-pill.pos{background:var(--green-bg);}
+.profit-pill.neg{background:var(--red-bg);}
+.profit-amount{font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;}
+.profit-pct{font-size:12px;font-weight:600;}
+.profit-pill.pos .profit-amount,.profit-pill.pos .profit-pct{color:var(--green);}
+.profit-pill.neg .profit-amount,.profit-pill.neg .profit-pct{color:var(--red);}
+
+/* OPTIONS */
+.opts-row{display:flex;flex-wrap:wrap;gap:18px;align-items:center;padding:12px 16px;}
+.opt-group{display:flex;align-items:center;gap:9px;}
+.opt-label{font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--gray-mid);}
+.seg{display:flex;}
+.seg-opt{font-size:12px;font-weight:500;padding:6px 14px;border:1.5px solid var(--gray);background:var(--surface);color:var(--gray-mid);cursor:pointer;transition:all .12s;margin-left:-1.5px;}
+.seg-opt:first-child{border-radius:5px 0 0 5px;}
+.seg-opt:last-child{border-radius:0 5px 5px 0;}
+.seg-opt.on{background:var(--navy);color:#fff;border-color:var(--navy);z-index:1;position:relative;}
+.seg-opt:hover:not(.on){border-color:var(--navy);color:var(--navy);}
+.chk-group{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:400;color:var(--text-mid);cursor:pointer;}
+.chk-group input{accent-color:var(--navy);width:14px;height:14px;cursor:pointer;}
+
+/* ROUTING SEARCH */
+.search-bar{display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap;}
+.search-bar input{font-family:'DM Sans',sans-serif;font-size:13px;padding:7px 12px;border:1.5px solid var(--gray);border-radius:6px;outline:none;flex:1;min-width:180px;transition:border-color .15s;}
+.search-bar input:focus{border-color:var(--navy);}
+
+/* ROUTING CARDS LIST */
+.routing-cards{display:flex;flex-direction:column;gap:8px;}
+.client-card{background:var(--surface);border:1.5px solid var(--gray);border-radius:10px;padding:14px 18px;cursor:pointer;transition:border-color .15s,box-shadow .15s;}
+.client-card:hover{border-color:var(--navy);box-shadow:0 2px 12px rgba(20,89,168,.1);}
+.routing-card{
+  display:grid;grid-template-columns:130px 90px 80px 1fr auto auto auto auto;
+  gap:10px;align-items:center;padding:10px 14px;
+  background:var(--surface);border:1px solid var(--gray);border-radius:7px;
+  font-size:12.5px;cursor:pointer;transition:all .12s;
+}
+.routing-card:hover{border-color:var(--navy);box-shadow:0 0 0 2px rgba(20,89,168,.08);}
+.routing-card .rc-id{font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;color:var(--navy);}
+.routing-card .rc-date{color:var(--gray-mid);font-size:12px;}
+.routing-card .rc-tipo .badge{font-size:10.5px;}
+.routing-card .rc-ruta{font-size:12px;color:var(--text-mid);}
+.routing-card .rc-amount{font-family:'DM Sans',sans-serif;font-weight:600;text-align:right;}
+.profit-badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;}
+.profit-badge.pos{background:var(--green-bg);color:var(--green);}
+.profit-badge.neg{background:var(--red-bg);color:var(--red);}
+.empty-state{text-align:center;padding:32px 20px;color:var(--gray-mid);font-size:13px;}
+.empty-state strong{display:block;font-size:14px;margin-bottom:5px;color:var(--text-mid);}
+.del-rec{background:none;border:none;cursor:pointer;color:var(--gray);font-size:14px;padding:0 3px;transition:color .12s;}
+.del-rec:hover{color:var(--red);}
+
+/* ── DASHBOARD ── */
+.dash-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px;}
+.dash-header h1{font-size:19px;font-weight:600;}
+.dash-header p{font-size:12px;color:var(--gray-mid);margin-top:2px;}
+#lastUpdate{font-size:11.5px;color:var(--gray-mid);}
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px;}
+@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:560px){.kpi-grid{grid-template-columns:repeat(2,1fr);}}
+.kpi-card{background:var(--surface);border:1px solid var(--gray);border-radius:8px;padding:15px 17px;box-shadow:0 1px 4px rgba(11,25,41,.05);}
+.kpi-card.bl{border-left:3px solid #0d2e5e;}.kpi-card.cy{border-left:3px solid #00b4dc;}.kpi-card.or{border-left:3px solid #e07b2a;}
+.kpi-card.gl{border-left:3px solid #8cb414;}
+.kpi-card.rl{border-left:3px solid var(--red);}
+.kpi-label{font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--gray-mid);margin-bottom:6px;}
+.kpi-val{font-family:'DM Sans',sans-serif;font-size:20px;font-weight:600;color:var(--text);}
+.kpi-sub{font-size:11px;color:var(--gray-mid);margin-top:4px;}
+.chart-grid{display:grid;grid-template-columns:2fr 1fr;gap:13px;margin-bottom:13px;}
+.chart-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px;margin-bottom:13px;}
+@media(max-width:860px){.chart-grid,.chart-grid-3{grid-template-columns:1fr;}}
+.card{background:var(--surface);border:1px solid var(--gray);border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(11,25,41,.05);}
+.card-head{padding:11px 16px;border-bottom:1px solid var(--gray);display:flex;align-items:center;justify-content:space-between;}
+.card-title{font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--text-mid);}
+.card-body{padding:16px;}
+.card-body.tight{padding:0;}
+canvas{max-height:250px;}
+.mini-table{width:100%;border-collapse:collapse;}
+.mini-table thead th{font-size:11px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.7);background:var(--navy);padding:8px 12px;text-align:left;}
+.mini-table thead th.r{text-align:right;}
+.mini-table tbody tr{border-bottom:1px solid var(--gray);}
+.mini-table tbody tr:last-child{border-bottom:none;}
+.mini-table tbody tr:hover{background:var(--blue-lt);}
+.mini-table td{padding:9px 12px;font-size:13px;vertical-align:middle;}
+.mini-table td.mono{font-family:'DM Sans',sans-serif;font-weight:500;}
+.mini-table td.r{text-align:right;}
+.badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;}
+.badge.pos{background:var(--green-bg);color:var(--green);}
+.badge.neg{background:var(--red-bg);color:var(--red);}
+.badge.blue{background:var(--blue-lt);color:var(--navy);}
+
+@media print{
+  @page{
+    size:8.5in 11in portrait;
+    margin:8mm 10mm;
+  }
+
+  *{
+    -webkit-print-color-adjust:exact!important;
+    print-color-adjust:exact!important;
+    box-shadow:none!important;
+  }
+
+  /* ── HIDE CHROME ── */
+  .top-bar,.tabs,.save-banner,.form-actions,.add-row,.del-btn,.del-rec,
+  #page-dashboard,#page-bitacora,.page:not(.active),
+  #typeBarWrap,
+  .seqInfo,#seqInfo{display:none!important;}
+
+  body{
+    background:#fff!important;
+    font-family:'DM Sans',sans-serif!important;
+    font-size:7.2pt!important;
+    line-height:1.35!important;
+    color:#111!important;
+    margin:0!important;
+  }
+
+  .wrap{padding:0!important;max-width:100%!important;}
+
+  /* ── PRINT HEADER ── */
+  .print-header{
+    display:flex!important;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:1.5px solid #0d2e5e;
+    padding-bottom:3mm;
+    margin-bottom:3mm;
+  }
+  .print-header img{height:20px!important;}
+  .print-header-right{text-align:right;font-size:7pt;color:#333;line-height:1.5;}
+  .print-routing-id{font-size:11pt;font-weight:700;color:#0d2e5e;}
+
+  /* ── ID ROWS ── */
+  .id-row{
+    display:flex!important;flex-wrap:wrap!important;
+    padding:4px 8px!important;margin-bottom:3mm!important;
+    border-left:2.5px solid #0d2e5e!important;
+    border-top:none!important;border-right:none!important;border-bottom:none!important;
+    border-radius:0!important;background:transparent!important;gap:16px!important;
+  }
+  .id-row + div{
+    display:flex!important;flex-wrap:wrap!important;
+    padding:3px 8px!important;margin-bottom:3mm!important;
+    border:none!important;background:transparent!important;gap:16px!important;
+  }
+  .id-field{display:flex!important;flex-direction:column!important;gap:1px!important;}
+  .id-field label{font-size:6pt!important;font-weight:600!important;color:#666!important;text-transform:uppercase!important;letter-spacing:.04em!important;}
+  .id-field input,.id-field select{
+    font-size:7.5pt!important;font-weight:500!important;color:#111!important;
+    background:transparent!important;border:none!important;
+    border-bottom:0.5px solid #ccc!important;padding:1px 0!important;height:auto!important;
+  }
+
+  /* ── SECTIONS ── */
+  .section{
+    border:0.5px solid #c0c0c0!important;border-radius:0!important;
+    margin-bottom:2.5mm!important;
+    break-inside:avoid!important;page-break-inside:avoid!important;
+    overflow:visible!important;
+  }
+  .sec-head{
+    padding:2.5px 8px!important;
+    background:#0d2e5e!important;
+  }
+  .sec-title{font-size:6.5pt!important;letter-spacing:.05em!important;color:#fff!important;}
+  .sec-num{width:12px!important;height:12px!important;font-size:6pt!important;color:rgba(255,255,255,.5)!important;}
+  .sec-body{padding:4px 8px!important;}
+
+  /* ── TWO COL ── */
+  .two-col{
+    display:grid!important;
+    grid-template-columns:1fr 1fr!important;
+    gap:2.5mm!important;
+    margin-bottom:2.5mm!important;
+  }
+  .two-col .section{margin-bottom:0!important;}
+
+  /* ── FORM FIELDS ── */
+  .fg{gap:3px!important;}
+  .f{gap:1px!important;}
+  .f label{
+    font-size:6pt!important;font-weight:600!important;
+    color:#777!important;text-transform:uppercase!important;letter-spacing:.03em!important;
+    white-space:nowrap!important;
+  }
+  .f input,.f select{
+    font-size:7.5pt!important;color:#111!important;
+    background:transparent!important;border:none!important;
+    border-bottom:0.5px solid #ddd!important;
+    padding:1px 0!important;height:auto!important;border-radius:0!important;
+  }
+  .f textarea{
+    font-size:7pt!important;color:#111!important;
+    background:transparent!important;border:0.5px solid #ddd!important;
+    padding:2px 3px!important;min-height:12px!important;height:auto!important;border-radius:0!important;
+  }
+
+  /* ── TABLES ── */
+  .data-table{border-collapse:collapse!important;width:100%!important;}
+  .data-table thead th{
+    font-size:6.5pt!important;padding:3px 5px!important;
+    background:#0d2e5e!important;color:#fff!important;
+  }
+  .data-table thead th.r{text-align:right!important;}
+  .data-table tbody tr{border-bottom:0.5px solid #eee!important;}
+  .data-table tbody tr:nth-child(even){background:#f7f8fa!important;}
+  .data-table td{padding:2px 5px!important;font-size:7pt!important;vertical-align:middle!important;}
+  .data-table td input,.data-table td select{
+    font-size:7pt!important;color:#111!important;
+    background:transparent!important;border:none!important;
+    padding:0!important;height:auto!important;width:100%!important;
+  }
+  .data-table td.total-cell{font-size:7pt!important;font-weight:600!important;text-align:right!important;}
+  .tfoot-row td{
+    font-size:7pt!important;font-weight:700!important;padding:3px 5px!important;
+    background:#0d2e5e!important;color:#fff!important;
+    text-transform:uppercase!important;letter-spacing:.03em!important;
+  }
+  .tfoot-row td.total-val{font-size:8pt!important;text-align:right!important;}
+  .tfoot-row td.hide{display:none!important;}
+
+  /* ── SUMMARY ── */
+  .summary{
+    border-radius:0!important;margin-top:2.5mm!important;
+    display:grid!important;grid-template-columns:repeat(3,1fr)!important;
+    background:#fff!important;
+    border:1px solid #0d2e5e!important;
+  }
+  .sum-item{
+    padding:5px 10px!important;
+    border-right:1px solid #0d2e5e!important;
+  }
+  .sum-item:last-child{border-right:none!important;}
+  .sum-label{
+    font-size:6.5pt!important;font-weight:700!important;
+    margin-bottom:2px!important;
+    color:#555!important;
+    text-transform:uppercase!important;letter-spacing:.04em!important;
+  }
+  .sum-val{
+    font-size:10pt!important;font-weight:700!important;
+    color:#0d2e5e!important;
+  }
+  .profit-pill{
+    padding:2px 8px!important;border-radius:2px!important;
+    background:transparent!important;
+  }
+  .profit-pill.pos .profit-amount,.profit-pill.pos .profit-pct{color:#3a6600!important;}
+  .profit-pill.neg .profit-amount,.profit-pill.neg .profit-pct{color:#991b1b!important;}
+  .profit-amount{font-size:10pt!important;font-weight:700!important;}
+  .profit-pct{font-size:7.5pt!important;font-weight:600!important;}
+
+  /* ── OPTIONS ── */
+  .opts-row{padding:4px 8px!important;gap:12px!important;flex-wrap:wrap!important;}
+  .chk-group{font-size:7pt!important;}
+  .opt-label{font-size:6pt!important;}
+  .seg-opt{font-size:6.5pt!important;padding:2px 8px!important;}
+  /* Extra option fields - show when forced visible by JS */
+  #extraSeguro,#extraAcarreo,#extraAduana{
+    margin-top:3px!important;padding-left:16px!important;
+  }
+  #extraSeguro .f label,#extraAcarreo .f label,#extraAduana .f label{font-size:6pt!important;}
+  #extraSeguro .f input,#extraAcarreo .f input,#extraAduana .f input,
+  #extraAcarreo select,#extraAduana .f input{
+    font-size:7.5pt!important;padding:1px 0!important;height:auto!important;
+    border:none!important;border-bottom:0.5px solid #ccc!important;
+    background:transparent!important;
+  }
+
+  /* ── SCALE TO FIT ONE PAGE ── */
+  #page-form .wrap{
+    zoom: 0.78;
+    transform-origin: top left;
+  }
+}
+</style>
+<style>
+/* ── PLATAFORMA ── */
+.top-user{display:flex;align-items:center;gap:12px;margin-left:14px;font-size:12px;color:var(--text-mid)}
+.top-user b{color:var(--navy)}
+.nube{font-size:11px;color:var(--green)}
+.nube.pend{color:#b45309}
+.top-right-wrap{display:flex;align-items:center}
+#loginOverlay{position:fixed;inset:0;background:var(--bg);z-index:10000;display:none;align-items:center;justify-content:center;padding:20px}
+#loginOverlay.visible{display:flex}
+#loginForm{background:#fff;border:1px solid var(--gray);border-radius:12px;padding:30px;width:100%;max-width:380px;box-shadow:0 8px 30px rgba(13,46,94,.08)}
+#loginForm img{height:46px;display:block;margin-bottom:18px}
+#loginForm h1{font-size:20px;color:var(--navy);margin:0 0 4px}
+#loginForm p{margin:0 0 14px;color:var(--text-mid);font-size:13px}
+#loginForm #loginError{color:var(--red);min-height:0}
+#loginForm label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-mid)}
+#loginForm input{width:100%;height:42px;border:1.5px solid var(--gray);border-radius:6px;padding:0 12px;margin:6px 0 16px;font-size:14px}
+#loginForm .btn{width:100%;height:42px;font-size:14px}
+#loginCargando{display:none;color:var(--text-mid);font-size:15px}
+#loginOverlay.cargando #loginForm{display:none}
+#loginOverlay.cargando #loginCargando{display:block}
+.qt-costo{border-left:4px solid #b45309}
+.qt-costo .sec-head{background:#7c4a03}
+.qt-ayuda{font-size:12px;color:var(--text-mid);margin:6px 0 10px;line-height:1.5}
+.qt-resumen{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.qt-resumen div{flex:1 1 150px;background:var(--bg);border:1px solid var(--gray);border-radius:8px;padding:9px 12px}
+.qt-resumen span{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-mid)}
+.qt-resumen b{font-size:17px;color:var(--navy)}
+.qt-items .qt-tc{width:16px;height:16px;accent-color:var(--navy)}
+#qtLista small{font-size:11px}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+  <div style="display:flex;align-items:center;gap:14px;">
+    <img src="logo.png" class="logo-img" alt="Alonso Forwarding Panama">
+    <div class="doc-badge" id="pageBadge">Routing Order</div>
+  </div>
+  <div class="top-right-wrap"><div class="top-right" id="topActions"></div><div class="top-user"><span id="estadoNube" class="nube"></span><b id="usuarioNombre"></b><button class="btn btn-ghost" onclick="salir()">Salir</button></div></div>
+</div>
+
+<!-- TABS -->
+<div class="tabs" style="justify-content:space-between;">
+  <div style="display:flex;">
+    <button class="tab active" data-tab="form" onclick="showPage('form',this)">Routing</button>
+    <button class="tab" data-tab="tarifas" onclick="showPage('tarifas',this)">Tarifas</button>
+    <button class="tab" data-tab="cotizacion" onclick="showPage('cotizacion',this)">Cotización</button>
+    <button class="tab" data-tab="bitacora" onclick="showPage('bitacora',this)">Registros</button>
+    <button class="tab" data-tab="clientes" onclick="showPage('clientes',this)">Datos</button>
+    <button class="tab" data-tab="dashboard" onclick="showPage('dashboard',this)">Dashboard</button>
+  </div>
+  <div style="display:flex;align-items:center;padding-right:4px;">
+    <button id="btnNuevoRouting" onclick="nuevoRoutingAndGo()" style="font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;background:rgba(255,255,255,.15);border:1.5px solid rgba(255,255,255,.3);color:#fff;padding:5px 18px;border-radius:5px;cursor:pointer;transition:all .15s;" onmouseover="this.style.background='rgba(255,255,255,.28)'" onmouseout="this.style.background='rgba(255,255,255,.15)'">+ Nuevo Routing</button>
+  </div>
+</div>
+
+<div class="save-banner" id="saveBanner"></div>
+
+<!-- ══ FORM PAGE ══ -->
+<div class="page active" id="page-form">
+<div class="wrap">
+
+  <!-- Print-only header -->
+  <div class="print-header" style="display:none">
+    <div style="display:flex;flex-direction:column;gap:3px;">
+      <img src="logo.png" alt="Alonso Forwarding">
+    </div>
+    <div class="print-header-right">
+      <div class="print-routing-id" id="printRoutingId"></div>
+      <div id="printFecha"></div>
+      <div id="printComercial"></div>
+      <div id="printTipo"></div>
+    </div>
+  </div>
+
+  <!-- Routing ID + Fecha -->
+  <div class="id-row" style="margin-bottom:10px;">
+    <div class="id-field">
+      <label>Routing #</label>
+      <input id="routingId" type="text" placeholder=""><span id="seqInfo"></span>
+    </div>
+    <div class="id-field">
+      <label>Fecha</label>
+      <input id="routingDate" type="date">
+    </div>
+  </div>
+
+  <!-- Comercial + Sales Support -->
+  <div style="background:var(--surface);border:1px solid var(--gray);border-radius:8px;padding:11px 18px;margin-bottom:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+    <div class="id-field">
+      <label>Comercial</label>
+      <select id="comercialSupport">
+        <option value="">— Seleccionar —</option>
+        <option value="AA">ALEJANDRA AREVALO</option>
+        <option value="AL">ALEXANDRA LOMBARDO</option>
+        <option value="AG">ANTHONY GOMEZ</option>
+        <option value="JC">JAVIER CEDEÑO</option>
+        <option value="JB">JUAN BOCANEGRA</option>
+        <option value="JCU">JULIAN CUELLAR</option>
+        <option value="KR">KEYLA DEL ROSARIO</option>
+        <option value="LC">LUIS CARLOS CORTEZ</option>
+        <option value="LR">LUIS RODRIGUEZ</option>
+        <option value="MD">MARYURI DELGADO</option>
+        <option value="PH">PABLO HIDALGO</option>
+        <option value="PA">PAOLA AMAYA</option>
+        <option value="YR">YURIELIS ROGERS FUENTES</option>
+      </select>
+    </div>
+    <div class="id-field">
+      <label>Sales Support</label>
+      <select id="salesSupport" style="width:260px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--text);background:var(--blue-lt);border:1.5px solid var(--blue-bd);border-radius:5px;padding:8px 10px;height:38px;outline:none;transition:border-color .15s;">
+      <option value="">— Seleccionar —</option>
+      <option value="MILAGROS VILLARREAL">MILAGROS VILLARREAL</option>
+      <option value="KEYLA DEL ROSARIO">KEYLA DEL ROSARIO</option>
+      <option value="JOHANY CEDEÑO">JOHANY CEDEÑO</option>
+      <option value="DESIREE HALL">DESIREE HALL</option>
+    </select>
+    </div>
+  </div>
+
+  <!-- SHIPMENT -->
+  <div class="section">
+    <div class="sec-head"><div class="sec-num">1</div><div class="sec-title">Shipment</div></div>
+    <div class="sec-body">
+      <div class="fg fg-4">
+        <div class="f"><label class="required">Tipo de Operación</label>
+          <select id="tipoOperacion" onchange="syncTipoOp(this.value)">
+            <option value="">— Seleccionar —</option>
+            <option value="EXPORTACION">EXPORTACION</option>
+            <option value="IMPORTACION">IMPORTACION</option>
+            <option value="TRIANGULACION">TRIANGULACION</option>
+            <option value="SERVICIOS">SERVICIOS</option>
+          </select></div>
+        <div class="f"><label class="required">Incoterm</label>
+          <select id="incoterm"><option>FOB</option><option>CIF</option><option>EXW</option><option>CFR</option><option>DAP</option><option>DDP</option><option>FCA</option></select></div>
+        <div class="f"><label class="required">Tipo de movimiento</label>
+          <select id="tipoMov"><option>MARITIMO</option><option>AEREO</option><option>TERRESTRE</option><option>MULTIMODAL</option></select></div>
+        <div class="f"><label class="required">POL / AOL</label><input id="pol" type="text" placeholder="Ej. CNSHA / PTY"></div>
+        <div class="f"><label class="required">POD / AOD</label>
+  <select id="podSelect" onchange="toggleOther('podSelect','podOther')" style="font-family:'DM Sans',sans-serif;font-size:13px;font-weight:400;color:var(--text);background:var(--bg);border:1.5px solid var(--gray);border-radius:6px;padding:8px 10px;height:38px;outline:none;width:100%;transition:border-color .15s;">
+    <option value="">— Seleccionar —</option>
+    <option value="MANZANILLO">MANZANILLO</option>
+    <option value="BALBOA">BALBOA</option>
+    <option value="CCT">CCT</option>
+    <option value="RODMAN">RODMAN</option>
+    <option value="CRISTOBAL">CRISTOBAL</option>
+    <option value="COLON FZ">COLON FZ</option>
+    <option value="OTROS">OTROS</option>
+  </select>
+  <input id="podOther" type="text" placeholder="Especificar puerto..." style="display:none;margin-top:4px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:400;color:var(--text);background:var(--bg);border:1.5px solid var(--gray);border-radius:6px;padding:8px 10px;height:38px;outline:none;width:100%;transition:border-color .15s,background .15s;">
+</div>
+        <div class="f"><label>Agente Origen / Coloader</label><input id="agenteOrigen" type="text"></div>
+        <div class="f"><label>Agente en Destino</label><input id="agenteDestino" type="text"></div>
+        <div class="f"><label>Naviera / Aerolínea</label>
+  <select id="navieraSelect" onchange="toggleOther('navieraSelect','navieraOther');autoFillNavieraCharges()" style="font-family:'DM Sans',sans-serif;font-size:13px;font-weight:400;color:var(--text);background:var(--bg);border:1.5px solid var(--gray);border-radius:6px;padding:8px 10px;height:38px;outline:none;width:100%;transition:border-color .15s;">
+    <option value="">— Seleccionar —</option>
+    <optgroup label="NAVIERAS">
+      <option value="MAERSK">MAERSK</option>
+      <option value="MSC">MSC</option>
+      <option value="CMA CGM">CMA CGM</option>
+      <option value="COSCO">COSCO</option>
+      <option value="EVERGREEN">EVERGREEN</option>
+      <option value="HAPAG-LLOYD">HAPAG-LLOYD</option>
+      <option value="ONE">ONE</option>
+      <option value="ZIM">ZIM</option>
+      <option value="YANG MING">YANG MING</option>
+      <option value="HMM">HMM</option>
+      <option value="OOCL">OOCL</option>
+      <option value="KING OCEAN">KING OCEAN</option>
+    </optgroup>
+    <optgroup label="AEROLINEAS">
+      <option value="COPA AIRLINES">COPA AIRLINES</option>
+      <option value="AMERICAN AIRLINES">AMERICAN AIRLINES</option>
+      <option value="AVIANCA CARGO">AVIANCA CARGO</option>
+      <option value="LATAM CARGO">LATAM CARGO</option>
+      <option value="FEDEX">FEDEX</option>
+      <option value="DHL EXPRESS">DHL EXPRESS</option>
+      <option value="UPS">UPS</option>
+    </optgroup>
+    <option value="OTROS">OTROS</option>
+  </select>
+  <input id="navieraOther" type="text" placeholder="Especificar naviera / aerolínea..." style="display:none;margin-top:4px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:400;color:var(--text);background:var(--bg);border:1.5px solid var(--gray);border-radius:6px;padding:8px 10px;height:38px;outline:none;width:100%;transition:border-color .15s,background .15s;">
+</div>
+        <div class="f"><label>Días libres en destino</label><input id="diasLibres" type="number" value=""></div>
+        <div class="f span2"><label class="required">MBL / HBL</label>
+          <select id="mblType"><option>COLLECT</option><option>PREPAID</option></select></div>
+        <div class="f span2"><label>Facturar embarque a</label><input id="facturarA" type="text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHIPPER + CONSIGNEE -->
+  <div class="two-col">
+    <div class="section">
+      <div class="sec-head"><div class="sec-num">2</div><div class="sec-title">Shipper</div></div>
+      <div class="sec-body">
+        <div class="fg" style="gap:10px">
+          <div class="f"><label>Nombre / Empresa</label><input id="shipperName" type="text" list="shipperList" onchange="loadShipperData()" onblur="loadShipperData()" autocomplete="off"><datalist id="shipperList"></datalist></div>
+          <div class="f"><label>Dirección</label><input id="shipperDir" type="text"></div>
+          <div class="f"><label>Email</label><input id="shipperEmail" type="email"></div>
+          <div class="f"><label>Teléfono</label><input id="shipperTel" type="tel"></div>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="sec-head"><div class="sec-num">3</div><div class="sec-title">Consignee</div></div>
+      <div class="sec-body">
+        <div class="fg" style="gap:10px">
+          <div class="f"><label>Nombre / Empresa</label><input id="consigneeName" type="text" list="consigneeList" onchange="loadConsigneeData()" onblur="loadConsigneeData()" autocomplete="off"><datalist id="consigneeList"></datalist></div>
+          <div class="f"><label class="required">RUC</label><input id="consigneeRUC" type="text"></div>
+          <div class="f"><label>Dirección</label><input id="consigneeDir" type="text"></div>
+          <div class="f"><label>Correo</label><input id="consigneeEmail" type="email"></div>
+          <div class="f"><label>Teléfono</label><input id="consigneeTel" type="tel"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CARGA -->
+  <div class="section">
+    <div class="sec-head"><div class="sec-num">4</div><div class="sec-title">Detalles de la Carga</div></div>
+    <div class="sec-body">
+      <div class="fg fg-3">
+        <div class="f"><label>Tipo de mercancía</label><input id="mercancia" type="text"></div>
+        <div class="f"><label class="required">Tipo de movimiento</label>
+          <select id="tipoMovCarga"><option>LCL</option><option>FCL</option><option>AEREO</option></select></div>
+        <div class="f"><label>Tipo de contenedor</label><input id="contenedor" type="text" placeholder="20', 40', N/A"></div>
+        <div class="f"><label>Cantidad y unidad</label><input id="cantidad" type="text"></div>
+        <div class="f"><label>Peso</label><input id="peso" type="text"></div>
+        <div class="f"><label>CBM / K-Vol</label><input id="cbm" type="text"></div>
+        <div class="f span3"><label>PO (Purchase Orders)</label><input id="po" type="text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COSTO -->
+  <div class="section">
+    <div class="sec-head"><div class="sec-num">5</div><div class="sec-title">Costo de la Operación</div></div>
+    <div class="sec-body">
+      <table class="data-table" id="costTable">
+        <thead><tr>
+          <th style="width:36%">Ítem</th>
+          <th class="r" style="width:16%">Costo Unit.</th>
+          <th class="r" style="width:9%">Cant.</th>
+          <th class="r" style="width:13%">Moneda</th>
+          <th class="r" style="width:16%">Total</th>
+          <th style="width:10%"></th>
+        </tr></thead>
+        <tbody id="costBody"></tbody>
+        <tfoot><tr class="tfoot-row"><td colspan="3">Gran Total</td><td class="total-val" id="costTotal">$0.00</td><td class="hide"></td></tr></tfoot>
+      </table>
+      <button class="add-row" onclick="addCostRow()">+ Agregar ítem</button>
+    </div>
+  </div>
+
+  <!-- VENTA -->
+  <div class="section">
+    <div class="sec-head"><div class="sec-num">6</div><div class="sec-title">Venta de la Operación</div></div>
+    <div class="sec-body">
+      <table class="data-table">
+        <thead><tr>
+          <th style="width:36%">Ítem</th>
+          <th class="r" style="width:16%">Precio Unit.</th>
+          <th class="r" style="width:9%">Cant.</th>
+          <th class="r" style="width:13%">Moneda</th>
+          <th class="r" style="width:16%">Total</th>
+          <th style="width:10%"></th>
+        </tr></thead>
+        <tbody id="ventaBody"></tbody>
+        <tfoot><tr class="tfoot-row"><td colspan="3">Total a Facturar</td><td class="total-val" id="ventaTotal">$0.00</td><td class="hide"></td></tr></tfoot>
+      </table>
+      <button class="add-row" onclick="addVentaRow()">+ Agregar ítem</button>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="summary">
+    <div class="sum-item"><div class="sum-label">Costo Total</div><div class="sum-val" id="sCosto">$0.00</div></div>
+    <div class="sum-item"><div class="sum-label">Venta Final</div><div class="sum-val" id="sVenta">$0.00</div></div>
+    <div class="sum-item">
+      <div class="sum-label">Rentabilidad</div>
+      <div class="profit-pill pos" id="profitPill">
+        <span class="profit-amount" id="sProfit">$0.00</span>
+        <span class="profit-pct" id="sPct">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPCIONES -->
+  <div class="section" style="margin-top:14px">
+    <div class="sec-head"><div class="sec-num">7</div><div class="sec-title">Opciones Adicionales</div></div>
+    <div class="sec-body">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+
+        <!-- Seguro de Carga -->
+        <div>
+          <label class="chk-group" style="font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;">
+            <input id="chkSeguro" type="checkbox" onchange="toggleOpcion('seguro')"> Seguro de Carga
+          </label>
+          <div id="extraSeguro" style="display:none;margin-top:8px;">
+            <div class="fg fg-3" style="gap:8px;max-width:500px;">
+              <div class="f span2"><label>Valor Asegurado</label><input id="seguroValor" type="number" step="0.01" min="0" placeholder="0.00"></div>
+              <div class="f"><label>Moneda</label>
+                <select id="seguroMoneda">
+                  <option>USD</option><option>PAB</option><option>EUR</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Acarreo Local -->
+        <div>
+          <label class="chk-group" style="font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;">
+            <input id="chkAcarreo" type="checkbox" onchange="toggleOpcion('acarreo')"> Acarreo Local
+          </label>
+          <div id="extraAcarreo" style="display:none;margin-top:8px;">
+            <div class="fg fg-2" style="gap:8px;max-width:400px;">
+              <div class="f span2">
+            <label>Transportista</label>
+            <select id="acarreoTransportSelect" onchange="toggleTransportista()" style="font-family:'DM Sans',sans-serif;font-size:13px;font-weight:400;color:var(--text);background:var(--bg);border:1.5px solid var(--gray);border-radius:6px;padding:8px 10px;height:38px;outline:none;width:100%;transition:border-color .15s;">
+              <option value="">— Seleccionar —</option>
+              <option value="ZEA CUSTOM">ZEA CUSTOM</option>
+              <option value="M&H">M&amp;H</option>
+              <option value="ALFA DYNAMIC">ALFA DYNAMIC</option>
+              <option value="TRANSIMEX">TRANSIMEX</option>
+              <option value="SELECARGO">SELECARGO</option>
+              <option value="BLESS">BLESS</option>
+              <option value="TRANSPORTE BOSQUE">TRANSPORTE BOSQUE</option>
+              <option value="FULL CARGO">FULL CARGO</option>
+              <option value="SOPORTE LOGISTICO">SOPORTE LOGISTICO</option>
+              <option value="HUGO TRANSPORT">HUGO TRANSPORT</option>
+              <option value="OTROS">OTROS</option>
+            </select>
+            <input id="acarreoTransportista" type="text" placeholder="Especificar transportista..." style="display:none;margin-top:4px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:400;color:var(--text);background:var(--bg);border:1.5px solid var(--gray);border-radius:6px;padding:8px 10px;height:38px;outline:none;width:100%;transition:border-color .15s,background .15s;">
+          </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tramite de Aduana -->
+        <div>
+          <label class="chk-group" style="font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;">
+            <input id="chkAduana" type="checkbox" onchange="toggleOpcion('aduana')"> Trámite de Aduana
+          </label>
+          <div id="extraAduana" style="display:none;margin-top:8px;">
+            <div class="fg fg-2" style="gap:8px;max-width:400px;">
+              <div class="f span2"><label>Nombre del Corredor</label><input id="aduanaCorredor" type="text" placeholder="Nombre del corredor de aduanas"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTAS -->
+  <div class="section">
+    <div class="sec-head"><div class="sec-num">8</div><div class="sec-title">Notas</div></div>
+    <div class="sec-body"><div class="f"><textarea id="notas" placeholder="Observaciones, instrucciones especiales..."></textarea></div></div>
+  </div>
+
+
+  <!-- Bottom action bar -->
+  <div class="form-actions" style="
+    position:sticky;bottom:0;background:#fff;border-top:1px solid #dce3ed;
+    padding:12px 0;margin-top:16px;
+    display:flex;align-items:center;justify-content:flex-end;gap:10px;
+    box-shadow:0 -2px 8px rgba(13,46,94,.08);
+  ">
+    <button class="btn btn-save" id="btnGenerar" onclick="saveRouting()">Generar Routing</button>
+    <button class="btn btn-primary" onclick="printRouting()">Exportar PDF</button>
+    <button class="btn btn-ghost" onclick="correoOperaciones()">Correo a operaciones</button>
+  </div>
+
+</div>
+</div>
+<!-- ══ END FORM ══ -->
+
+
+<!-- ══ BITACORA PAGE ══ -->
+<div class="page" id="page-bitacora">
+<div class="wrap-wide">
+  <div class="dash-header">
+    <div><h1>Registros de Routings</h1><p>Busca y edita cualquier routing guardado.</p></div>
+  </div>
+
+  <div class="search-bar" style="flex-wrap:wrap;gap:8px;">
+    <input id="searchInput" type="text" placeholder="Buscar routing #, cliente, ruta, naviera, comercial..." oninput="renderBitacora()" style="font-size:13px;">
+    <select id="filterTipo" onchange="renderBitacora()" style="font-size:13px;padding:7px 10px;border:1.5px solid var(--gray);border-radius:6px;outline:none;background:var(--surface);">
+      <option value="">Todos los tipos</option>
+      <option>EXPORTACION</option><option>IMPORTACION</option><option>TRIANGULACION</option><option>SERVICIOS</option>
+    </select>
+    <select id="filterComercial" onchange="renderBitacora()" style="font-size:13px;padding:7px 10px;border:1.5px solid var(--gray);border-radius:6px;outline:none;background:var(--surface);">
+      <option value="">Todos los comerciales</option>
+      <option value="LC">LUIS CORTEZ</option>
+      <option value="MV">MILAGROS VILLARREAL</option>
+      <option value="PA">PAOLA ALONSO</option>
+      <option value="JR">JOSE RODRIGUEZ</option>
+    </select>
+    <select id="filterCliente" onchange="renderBitacora()" style="font-size:13px;padding:7px 10px;border:1.5px solid var(--gray);border-radius:6px;outline:none;background:var(--surface);max-width:220px;">
+      <option value="">Todos los clientes</option>
+    </select>
+    <input id="filterFechaDesde" type="date" onchange="renderBitacora()" title="Desde" style="font-size:13px;padding:7px 10px;border:1.5px solid var(--gray);border-radius:6px;outline:none;background:var(--surface);">
+    <input id="filterFechaHasta" type="date" onchange="renderBitacora()" title="Hasta" style="font-size:13px;padding:7px 10px;border:1.5px solid var(--gray);border-radius:6px;outline:none;background:var(--surface);">
+    <button class="btn-inline" onclick="document.getElementById('filterFechaDesde').value='';document.getElementById('filterFechaHasta').value='';renderBitacora();" style="font-size:11px;">✕ Fechas</button>
+    <button class="btn-inline" onclick="exportExcel()" style="color:var(--green);border-color:var(--green);">Exportar Excel</button>
+    <button class="btn-inline" onclick="document.getElementById('importXlsxInput').click()" style="color:var(--accent);border-color:var(--accent);">⬆ Importar Cierre</button>
+    <input type="file" id="importXlsxInput" accept=".xlsx" style="display:none" onchange="importarCierre(this)">
+  </div>
+
+  <div id="bitacoraCards" class="routing-cards"></div>
+</div>
+</div>
+<!-- ══ END BITACORA ══ -->
+
+
+
+<!-- ══ CLIENTES PAGE ══ -->
+<div class="page" id="page-clientes">
+<div class="wrap-wide">
+
+  <div class="dash-header">
+    <div><h1>Base de Datos</h1><p>Directorio de shippers y consignees. Usados para autocompletar el formulario.</p><p id="standaloneEstado" class="qt-ayuda"></p></div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="clienteCount" style="font-size:12px;color:var(--gray-mid);"></span><span id="standaloneBox" style="display:none"><button class="btn-inline" onclick="document.getElementById('inputStandalone').click()">⬆ Cargar clientes del HTML standalone</button><input type="file" id="inputStandalone" accept=".html,.htm" style="display:none" onchange="importarStandalone(this)"></span>
+
+    </div>
+  </div>
+
+  <!-- NEW CLIENT FORM -->
+  <div class="section" style="margin-bottom:18px;">
+    <div class="sec-head"><div class="sec-num">+</div><div class="sec-title">Agregar Nuevo Cliente</div></div>
+    <div class="sec-body">
+      <div class="fg fg-3" style="gap:10px;">
+        <div class="f span3"><label>Nombre / Empresa <span style="color:var(--red)">*</span></label>
+          <input id="newClientName" type="text" placeholder="Nombre completo de la empresa"></div>
+        <div class="f span3"><label>Dirección</label>
+          <input id="newClientDir" type="text" placeholder="Dirección completa"></div>
+        <div class="f"><label>Teléfono</label>
+          <input id="newClientTel" type="tel" placeholder="+507 000-0000"></div>
+        <div class="f"><label>Correo</label>
+          <input id="newClientEmail" type="email" placeholder="correo@empresa.com"></div>
+        <div class="f"><label>RUC</label>
+          <input id="newClientRUC" type="text" placeholder="RUC / ID fiscal"></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn btn-save" onclick="addNewClient()" style="font-size:12px;">Guardar Cliente</button>
+        <button class="btn" style="font-size:12px;background:transparent;border:1.5px solid var(--gray);color:var(--text-mid);" onclick="clearNewClientForm()">Limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEARCH + FILTER -->
+  <div class="search-bar" style="margin-bottom:14px;">
+    <input id="clientSearch" type="text" placeholder="Buscar por nombre, dirección, correo..." 
+      oninput="renderClientes()" style="font-size:13px;">
+    <select id="clientSource" onchange="renderClientes()" 
+      style="font-size:13px;padding:7px 10px;border:1.5px solid var(--gray);border-radius:6px;outline:none;background:var(--surface);">
+      <option value="">Todos</option>
+      <option value="saved">Guardados manualmente</option>
+      <option value="company">Base de la empresa</option>
+    </select>
+    <button class="btn-inline" onclick="exportClientesExcel()" style="color:var(--green);border-color:var(--green);">Exportar Excel</button>
+  </div>
+
+  <!-- CLIENTS TABLE -->
+  <div class="card">
+    <div class="card-body tight" id="clientesTableContainer"></div>
+  </div>
+
+</div>
+</div>
+<!-- ══ END CLIENTES ══ -->
+
+
+
+<!-- ══ DASHBOARD PAGE ══ -->
+<div class="page" id="page-dashboard">
+<div class="wrap-wide">
+  <div class="dash-header">
+    <div><h1>Dashboard de Operaciones</h1><p>Resumen estadístico de routings registrados</p></div>
+    <span id="lastUpdate"></span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card bl"><div class="kpi-label">Total Routings</div><div class="kpi-val" id="kpiTotal">0</div><div class="kpi-sub">operaciones</div></div>
+    <div class="kpi-card cy"><div class="kpi-label">Total Facturado</div><div class="kpi-val" id="kpiVenta">$0</div><div class="kpi-sub">venta bruta</div></div>
+    <div class="kpi-card or"><div class="kpi-label">Total Costo</div><div class="kpi-val" id="kpiCosto">$0</div><div class="kpi-sub">costo total</div></div>
+    <div class="kpi-card gl" id="kpiProfitCard"><div class="kpi-label">Rentabilidad</div><div class="kpi-val" id="kpiProfit">$0</div><div class="kpi-sub" id="kpiProfitPct">0% margen</div></div>
+    <div class="kpi-card cy"><div class="kpi-label">Seguros Vendidos</div><div class="kpi-val" id="kpiSeguros">0</div><div class="kpi-sub" id="kpiSegPct">0% de ops.</div></div>
+    <div class="kpi-card or"><div class="kpi-label">Trámites de Aduana</div><div class="kpi-val" id="kpiAduana">0</div><div class="kpi-sub" id="kpiAduanaPct">0% de ops.</div></div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="card"><div class="card-head"><span class="card-title">Facturado vs Costo por Mes</span></div><div class="card-body"><canvas id="chartMensual"></canvas></div></div>
+    <div class="card"><div class="card-head"><span class="card-title">Routings por Tipo</span></div><div class="card-body"><canvas id="chartTipo"></canvas></div></div>
+  </div>
+
+  <div class="chart-grid-3">
+    <div class="card"><div class="card-head"><span class="card-title">Rentabilidad % por Mes</span></div><div class="card-body"><canvas id="chartRent"></canvas></div></div>
+    <div class="card"><div class="card-head"><span class="card-title">Rutas más Frecuentes</span></div><div class="card-body tight" id="rutasContainer"></div></div>
+    <div class="card"><div class="card-head"><span class="card-title">Top Clientes</span><span style="font-size:10px;color:var(--text-mid);margin-left:6px;">click para ver historial</span></div><div class="card-body tight" id="clientesContainer"></div></div>
+  </div>
+
+  <!-- Historial por Mes/Día -->
+  <div class="card" style="margin-bottom:13px;">
+    <div class="card-head"><span class="card-title">Historial de Registros</span></div>
+    <div class="card-body tight" id="historialContainer"></div>
+  </div>
+
+  <!-- Modal historial cliente -->
+  <div id="clienteModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:var(--surface);border-radius:12px;padding:24px;max-width:700px;width:94%;max-height:85vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.25);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <h3 id="clienteModalTitle" style="font-size:15px;font-weight:700;color:var(--navy);margin:0"></h3>
+        <button onclick="document.getElementById('clienteModal').style.display='none'" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-mid);">×</button>
+      </div>
+      <div id="clienteModalKPIs" style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;"></div>
+      <div id="clienteModalTable"></div>
+    </div>
+  </div>
+</div>
+</div>
+<!-- ══ END DASHBOARD ══ -->
+
+<!-- ══ COTIZACION PAGE ══ -->
+<div class="page" id="page-cotizacion">
+<div class="wrap">
+
+  <div class="id-row" style="margin-bottom:10px;">
+    <div class="id-field"><label>Cotización #</label><input id="qtNum" type="text" placeholder="Q26-0001"></div>
+    <div class="id-field"><label>Fecha</label><input id="qtFecha" type="date"></div>
+    <div class="id-field"><label>Válida hasta</label><input id="qtValidez" type="date"></div>
+    <div class="id-field"><label>Estado</label>
+      <select id="qtEstado"><option>BORRADOR</option><option>ENVIADA</option><option>CONFIRMADA</option><option>PERDIDA</option></select></div>
+  </div>
+
+  <!-- COSTO INTERNO (no sale en el PDF) -->
+  <div class="section qt-costo">
+    <div class="sec-head"><div class="sec-num">$</div><div class="sec-title">Costo de la tarifa · interno, no sale en el PDF</div></div>
+    <div class="sec-body">
+      <p class="qt-ayuda" id="qtFuente">Elige una tarifa en <a href="#" onclick="irTab('tarifas');return false;">Tarifas</a> y pulsa <b>Usar en cotización</b>, o escribe el costo a mano.</p>
+      <div class="fg fg-4">
+        <div class="f"><label>Agente / proveedor</label><input id="qtAgente" type="text" oninput="recalcQt()"></div>
+        <div class="f"><label>Flete del agente (USD)</label><input id="qtCostoFlete" type="number" step="0.01" min="0" oninput="recalcQt()"></div>
+        <div class="f"><label>Profit share (USD)</label><input id="qtPS" type="number" step="0.01" min="0" oninput="recalcQt()"></div>
+        <div class="f"><label>Recargos (USD)</label><input id="qtRecargo" type="number" step="0.01" min="0" oninput="recalcQt()"></div>
+        <div class="f"><label>Cantidad (contenedores / kg)</label><input id="qtCantCosto" type="number" step="any" min="0" value="1" oninput="recalcQt()"></div>
+        <div class="f"><label>Ganancia por unidad (USD)</label><input id="qtMargen" type="number" step="0.01" oninput="recalcQt()"></div>
+        <div class="f"><label>Factor tipo de cambio</label><input id="qtFactor" type="number" step="0.0001" min="0" value="1.09" oninput="recalcQt()"></div>
+        <div class="f" style="justify-content:flex-end"><button class="btn btn-primary" type="button" onclick="aplicarFlete()">Poner flete en la venta</button></div>
+      </div>
+      <div class="qt-resumen">
+        <div><span>Costo flete</span><b id="qtResCosto">$0.00</b></div>
+        <div><span>Costo gastos destino</span><b id="qtResDest">$0.00</b></div>
+        <div><span>Venta total</span><b id="qtResVenta">$0.00</b></div>
+        <div><span>Ganancia estimada</span><b id="qtResProfit">$0.00</b></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- HISTORIAL: lo que ya se le cotizó a este cliente / en esta ruta -->
+  <div class="section" id="qtHistSec">
+    <div class="sec-head"><div class="sec-num">↺</div><div class="sec-title">Cotizado antes · cliente y ruta</div></div>
+    <div class="sec-body"><div id="qtHist"><p class="qt-ayuda">Escribe el cliente o la ruta y aquí salen las cotizaciones anteriores (Excel y plataforma) para usarlas como base.</p></div></div>
+  </div>
+  <div class="section">
+    <div class="sec-head"><div class="sec-num">1</div><div class="sec-title">Cliente</div></div>
+    <div class="sec-body">
+      <div class="fg fg-4">
+        <div class="f span2"><label class="required">Cliente</label><input id="qtCliente" type="text" list="qtClienteList" autocomplete="off" onchange="loadQtCliente()"><datalist id="qtClienteList"></datalist></div>
+        <div class="f"><label>Contacto</label><input id="qtContacto" type="text"></div>
+        <div class="f"><label>Comercial</label><select id="qtComercial"></select></div>
+        <div class="f"><label>Incoterm</label><select id="qtIncoterm"><option>FOB</option><option>EXW</option><option>FCA</option><option>CFR</option><option>CIF</option><option>DAP</option><option>DDP</option></select></div>
+        <div class="f"><label>Tipo de servicio</label><select id="qtTipoServ"><option>IMPORTACION</option><option>EXPORTACION</option><option>TRIANGULACION</option><option>SERVICIOS</option></select></div>
+        <div class="f"><label>Modo</label><select id="qtModo"><option>MARITIMO</option><option>AEREO</option><option>TERRESTRE</option><option>MULTIMODAL</option></select></div>
+        <div class="f"><label>Sales support</label><select id="qtSalesSupport"></select></div>
+        <div class="f span2"><label>Origen (dirección)</label><input id="qtOrigen" type="text"></div>
+        <div class="f span2"><label>Lugar de recolecta</label><input id="qtRecolecta" type="text"></div>
+        <div class="f span2"><label>Shipper</label><input id="qtShipper" type="text" list="qtClienteList" autocomplete="off"></div>
+        <div class="f span2"><label>Consignee</label><input id="qtConsignee" type="text" list="qtClienteList" autocomplete="off"></div>
+        <div class="f span4"><label>Descripción del producto</label><input id="qtProducto" type="text"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head"><div class="sec-num">2</div><div class="sec-title">Ruta</div></div>
+    <div class="sec-body">
+      <div class="fg fg-4">
+        <div class="f"><label class="required">POL / AOL</label><input id="qtPOL" type="text" placeholder="Shanghai"></div>
+        <div class="f"><label class="required">POD / AOD</label>
+          <select id="qtPOD"><option value="">— Seleccionar —</option><option>MANZANILLO</option><option>BALBOA</option><option>CCT</option><option>RODMAN</option><option>CRISTOBAL</option><option>COLON FZ</option><option>TOCUMEN</option><option value="OTROS">OTROS</option></select>
+          <input id="qtPODOther" type="text" placeholder="Especificar..." style="display:none;margin-top:4px"></div>
+        <div class="f"><label>Type</label><input id="qtType" type="text" placeholder="FCL 40 HC"></div>
+        <div class="f"><label>Carrier</label><input id="qtCarrier" type="text" placeholder="MAERSK"></div>
+        <div class="f"><label>TT (tránsito)</label><input id="qtTT" type="text" placeholder="32 días aprox"></div>
+        <div class="f"><label>Próxima salida</label><input id="qtSalidas" type="text"></div>
+        <div class="f"><label>Retención destino</label><input id="qtRetencion" type="text" placeholder="14 días libres"></div>
+        <div class="f"><label>Almacenaje puerto destino</label><input id="qtAlmacenaje" type="text"></div>
+        <div class="f span2"><label>Ruta / vía</label><input id="qtRuta" type="text"></div>
+        <div class="f span2"><label>P.O.</label><input id="qtPO" type="text"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head"><div class="sec-num">3</div><div class="sec-title">Detalle de la cotización (venta)</div></div>
+    <div class="sec-body">
+      <table class="data-table qt-items">
+        <thead><tr>
+          <th style="width:15%">Concepto</th><th style="width:27%">Descripción</th><th class="r" style="width:8%">Cant.</th>
+          <th style="width:9%">Base</th><th class="r" style="width:12%">Tarifa venta</th><th style="width:7%" title="Aplicar el factor de tipo de cambio a este ítem">×TC</th>
+          <th style="width:7%">Mín.</th><th class="r" style="width:11%">Total</th><th style="width:4%"></th>
+        </tr></thead>
+        <tbody id="qtItemsBody"></tbody>
+        <tfoot><tr class="tfoot-row"><td colspan="7">Total</td><td class="total-val" id="qtTotal">$0.00</td><td></td></tr></tfoot>
+      </table>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="add-row" onclick="addQtItem()">+ Agregar ítem</button>
+        <button class="add-row" onclick="agregarGastosNaviera()">+ Gastos navieros en destino</button>
+      </div>
+      <p class="qt-ayuda">Los ítems con ×TC se multiplican por el factor de tipo de cambio en el total y en el PDF (como en la plantilla de Excel: gastos de origen y flete).</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-head"><div class="sec-num">4</div><div class="sec-title">Notas</div></div>
+    <div class="sec-body">
+      <div class="f"><label>Nota principal</label><input id="qtNotasPrinc" type="text"></div>
+      <div class="f" style="margin-top:8px"><label>Notas (una por línea)</label><textarea id="qtNotas" placeholder="VALIDO HASTA ..."></textarea></div>
+    </div>
+  </div>
+
+  <div class="form-actions" style="position:sticky;bottom:0;background:#fff;border-top:1px solid #dce3ed;padding:12px 0;margin-top:16px;display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;box-shadow:0 -2px 8px rgba(13,46,94,.08);">
+    <button class="btn btn-ghost" style="color:var(--text-mid)" onclick="nuevaCotizacion()">Nueva</button>
+    <button class="btn btn-save" onclick="saveCotizacion()">Guardar cotización</button>
+    <button class="btn btn-primary" onclick="printCotizacion()">PDF para el cliente</button>
+    <button class="btn btn-ghost" onclick="correoCliente()">Correo al cliente</button>
+    <button class="btn btn-save" style="background:#166534;border-color:#166534" onclick="convertirARouting()">Cliente confirmó → crear Routing</button>
+  </div>
+
+  <div class="section" style="margin-top:22px">
+    <div class="sec-head"><div class="sec-num">≡</div><div class="sec-title">Cotizaciones guardadas</div></div>
+    <div class="sec-body">
+      <div class="search-bar" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+        <input id="qtBuscar" type="text" placeholder="Buscar por #, cliente, ruta, estado..." oninput="renderCotizaciones()">
+        <select id="qtFiltroOrigen" onchange="renderCotizaciones()"><option value="">Todas</option><option value="plataforma">Hechas en la plataforma</option><option value="excel">Histórico del Excel</option></select>
+        <button class="btn-inline" id="btnImportarPlantilla" onclick="document.getElementById('inputPlantilla').click()" style="color:var(--accent);border-color:var(--accent)">⬆ Importar Excel de cotizaciones</button>
+        <input type="file" id="inputPlantilla" accept=".xlsx,.xlsm" style="display:none" onchange="importarPlantilla(this)">
+        <span id="qtImportEstado" class="qt-ayuda"></span>
+      </div>
+      <div id="qtLista"></div>
+    </div>
+  </div>
+
+</div>
+</div>
+<!-- ══ END COTIZACION ══ -->
+
+<!-- ══ TARIFAS PAGE ══ -->
+<div class="page" id="page-tarifas">
+  <iframe id="tarifasFrame" title="Tarifas de los agentes" style="display:block;width:100%;border:0;height:calc(100vh - 104px);background:#f2f5f9"></iframe>
+</div>
+<!-- ══ END TARIFAS ══ -->
+
+<!-- ══ LOGIN ══ -->
+<div id="loginOverlay">
+  <form id="loginForm" onsubmit="entrarPlataforma(event)">
+    <img src="logo.png" alt="Alonso Forwarding Panamá">
+    <h1>Plataforma de cotización</h1>
+    <p>Escribe tu clave de acceso.</p>
+    <p id="loginError" role="alert"></p>
+    <label for="loginClave">Clave</label>
+    <input id="loginClave" type="password" autocomplete="current-password" required>
+    <button class="btn btn-primary" id="loginBtn">Entrar</button>
+  </form>
+  <div id="loginCargando">Cargando datos…</div>
+</div>
+
+
+<script>
+const SK = 'alonso_routings_v1';
+const FMT  = n => '$' + parseFloat(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0});
+const FMT2 = n => '$' + parseFloat(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const MONTHS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+let charts = {};
+// Neutral color palette - no purple/pink
+Chart.defaults.color = '#445569';
+Chart.defaults.borderColor = '#dce3ed';
+let editingId = null; // null = new, number = editing existing
+
+// ── STORAGE ──
+function loadRoutings(){ try{return JSON.parse(localStorage.getItem(SK))||[];}catch{return[];} }
+function saveRoutings(d){ localStorage.setItem(SK,JSON.stringify(d)); }
+
+// ── SEQUENCE GENERATION ──
+// Format: [PREFIX][YY][SEQ3]  e.g. LC26001
+function getNextSequence(prefix){
+  if(!prefix) return '';
+  const yr = String(new Date().getFullYear()).slice(2);
+  const data = loadRoutings();
+  const pattern = new RegExp('^'+prefix+yr+'(\d+)$');
+  let max = 0;
+  data.forEach(r => {
+    const m = r.routingId && r.routingId.match(pattern);
+    if(m) max = Math.max(max, parseInt(m[1]));
+  });
+  const seq = String(max+1).padStart(3,'0');
+  return prefix + yr + seq;
+}
+
+function onComercialChange(){
+  if(editingId !== null) return; // don't overwrite when editing
+  const prefix = document.getElementById('comercialSupport').value;
+  const newId = getNextSequence(prefix);
+  document.getElementById('routingId').value = newId;
+  document.getElementById('seqInfo').textContent = newId ? '# generado automáticamente' : '';
+}
+
+// ── PAGE SWITCH ──
+function showPage(id, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  btn.classList.add('active');
+  const isForm = id==='form';
+  // typeBarWrap removed
+  document.getElementById('pageBadge').textContent = {form:'Routing Order',bitacora:'Registros',clientes:'Datos',dashboard:'Dashboard'}[id]||id;
+  renderTopActions(id);
+  if(id==='bitacora') renderBitacora();
+  if(id==='clientes'){
+    checkClientesPassword(btn);
+    return;
+  }
+  if(id==='dashboard') renderDashboard();
+}
+
+function renderTopActions(page){
+  const el = document.getElementById('topActions');
+  if(page==='form'){
+    const editing = editingId !== null;
+    const rid = document.getElementById('routingId')?.value||'';
+    el.innerHTML = editing
+      ? `<span style="font-size:11px;color:rgba(255,255,255,.6);margin-right:6px;">Editando: <strong style="color:#fff">${rid}</strong></span><button class="btn btn-ghost" onclick="cancelEdit()" style="font-size:11px;padding:5px 12px;">Cancelar</button>`
+      : `<button class="btn btn-ghost" onclick="nuevoRoutingAndGo()">+ Nuevo Routing</button>`;
+  } else if(page==='bitacora'){
+    el.innerHTML = `<button class="btn btn-ghost" onclick="renderBitacora()">Actualizar</button>`;
+  } else {
+    el.innerHTML = `<button class="btn btn-ghost" onclick="renderDashboard()">Actualizar</button>`;
+  }
+}
+
+// ── DRAG AND DROP FOR COST/VENTA ROWS ──
+let dragSrc = null;
+function initDragRow(tr){
+  tr.setAttribute('draggable','true');
+  tr.addEventListener('dragstart',e=>{dragSrc=tr;tr.style.opacity='.4';e.dataTransfer.effectAllowed='move';});
+  tr.addEventListener('dragend',e=>{tr.style.opacity='1';document.querySelectorAll('.drag-over').forEach(r=>r.classList.remove('drag-over'));});
+  tr.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='move';tr.classList.add('drag-over');return false;});
+  tr.addEventListener('dragleave',()=>tr.classList.remove('drag-over'));
+  tr.addEventListener('drop',e=>{
+    e.stopPropagation();
+    if(dragSrc!==tr){
+      const tbody=tr.parentNode;
+      const rows=[...tbody.children];
+      const si=rows.indexOf(dragSrc), ti=rows.indexOf(tr);
+      si<ti ? tbody.insertBefore(dragSrc,tr.nextSibling) : tbody.insertBefore(dragSrc,tr);
+    }
+    tr.classList.remove('drag-over');
+    recalc();
+    return false;
+  });
+}
+
+// ── COST TABLE ROWS ──
+function makeCostRow(tbodyId, item='', unit='', qty='', cur='USD'){
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td style="padding-left:0"><span class="drag-handle" title="Arrastrar para reordenar">⠿</span><input type="text" class="item-input" value="${item}" placeholder="Descripción del ítem" oninput="recalc()" style="width:calc(100% - 22px)"></td>
+    <td><input type="number" class="fixed-input" value="${unit}" step="0.01" min="0" style="text-align:right" oninput="recalc()"></td>
+    <td><input type="number" class="fixed-input" value="${qty}" step="1" min="0" style="text-align:right" oninput="recalc()"></td>
+    <td style="text-align:right">
+      <select style="font-family:'DM Sans',sans-serif;font-size:12px;font-weight:400;background:transparent;border:none;color:var(--text-mid);cursor:pointer;outline:none;text-align:right;" onchange="recalc()">
+        <option ${cur==='USD'?'selected':''}>USD</option>
+        <option ${cur==='PAB'?'selected':''}>PAB</option>
+        <option ${cur==='EUR'?'selected':''}>EUR</option>
+      </select>
+    </td>
+    <td class="total-cell">$0.00</td>
+    <td><button class="del-btn" onclick="this.closest('tr').remove();recalc()" title="Eliminar">×</button></td>`;
+  document.getElementById(tbodyId).appendChild(tr);
+  initDragRow(tr);
+  recalc();
+}
+
+function addCostRow(){ makeCostRow('costBody'); }
+function addVentaRow(){ makeCostRow('ventaBody'); }
+
+function getTableSum(id){
+  let s=0;
+  document.querySelectorAll('#'+id+' tr').forEach(tr=>{
+    const ins = tr.querySelectorAll('input[type=number]');
+    if(ins.length>=2) s += (parseFloat(ins[0].value)||0)*(parseFloat(ins[1].value)||0);
+  });
+  return s;
+}
+
+function getTableRows(id){
+  const rows=[];
+  document.querySelectorAll('#'+id+' tr').forEach(tr=>{
+    const itemIn = tr.querySelector('.item-input');
+    const nums   = tr.querySelectorAll('input[type=number]');
+    const sel    = tr.querySelector('select');
+    if(nums.length>=2) rows.push({
+      item: itemIn ? itemIn.value : '',
+      unit: parseFloat(nums[0].value)||0,
+      qty:  parseFloat(nums[1].value)||0,
+      cur:  sel ? sel.value : 'USD'
+    });
+  });
+  return rows;
+}
+
+function recalc(){
+  let costo=0,venta=0;
+  ['costBody','ventaBody'].forEach(id=>{
+    let s=0;
+    document.querySelectorAll('#'+id+' tr').forEach(tr=>{
+      const ins=tr.querySelectorAll('input[type=number]');
+      if(ins.length>=2){
+        const t=(parseFloat(ins[0].value)||0)*(parseFloat(ins[1].value)||0);
+        s+=t;
+        tr.querySelector('.total-cell').textContent=FMT2(t);
+      }
+    });
+    if(id==='costBody'){costo=s;document.getElementById('costTotal').textContent=FMT2(s);}
+    else{venta=s;document.getElementById('ventaTotal').textContent=FMT2(s);}
+  });
+  const profit=venta-costo, pct=venta>0?((profit/venta)*100).toFixed(2):'0.00';
+  document.getElementById('sCosto').textContent=FMT2(costo);
+  document.getElementById('sVenta').textContent=FMT2(venta);
+  document.getElementById('sProfit').textContent=FMT2(profit);
+  document.getElementById('sPct').textContent=pct+'%';
+  document.getElementById('profitPill').className='profit-pill '+(profit>=0?'pos':'neg');
+}
+
+function setType(btn){
+  btn.closest('.type-opts').querySelectorAll('.type-opt').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+function setSeg(btn){
+  btn.closest('.seg').querySelectorAll('.seg-opt').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+// ── SAVE / LOAD FORM ──
+function collectRecord(){
+  const costo=getTableSum('costBody'), venta=getTableSum('ventaBody'), profit=venta-costo;
+  return {
+    id:         editingId || Date.now(),
+    routingId:  document.getElementById('routingId').value,
+    fecha:      document.getElementById('routingDate').value,
+    comercial:  document.getElementById('comercialSupport').value,
+    salesSupport: document.getElementById('salesSupport')?.value||'',
+    tipo:       document.getElementById('tipoOperacion')?.value||document.querySelector('.type-opt.on')?.textContent||'',
+    pol:        document.getElementById('pol').value,
+    pod:        getPodValue(),
+    naviera:    getNavieraValue(),
+    incoterm:   document.getElementById('incoterm').value,
+    tipoMov:    document.getElementById('tipoMov').value,
+    consignee:  document.getElementById('consigneeName').value,
+    consigneeRUC: document.getElementById('consigneeRUC').value,
+    consigneeDir: document.getElementById('consigneeDir').value,
+    consigneeEmail: document.getElementById('consigneeEmail').value,
+    consigneeTel: document.getElementById('consigneeTel').value,
+    shipper:    document.getElementById('shipperName').value,
+    shipperDir: document.getElementById('shipperDir').value,
+    shipperEmail: document.getElementById('shipperEmail').value,
+    shipperTel: document.getElementById('shipperTel').value,
+    facturarA:  document.getElementById('facturarA').value,
+    mblType:    document.getElementById('mblType').value,
+    agenteOrigen: document.getElementById('agenteOrigen').value,
+    agenteDestino: document.getElementById('agenteDestino').value,
+    diasLibres: document.getElementById('diasLibres').value,
+    mercancia:  document.getElementById('mercancia').value,
+    tipoMovCarga: document.getElementById('tipoMovCarga').value,
+    contenedor: document.getElementById('contenedor').value,
+    cantidad:   document.getElementById('cantidad').value,
+    peso:       document.getElementById('peso').value,
+    cbm:        document.getElementById('cbm').value,
+    po:         document.getElementById('po').value,
+    seguro:     document.getElementById('chkSeguro')?.checked||false,
+    acarreo:    document.getElementById('chkAcarreo')?.checked||false,
+    aduana:     document.getElementById('chkAduana')?.checked||false,
+    seguroValor:  document.getElementById('seguroValor')?.value||'',
+    seguroMoneda: document.getElementById('seguroMoneda')?.value||'USD',
+    transportista:getTransportValue(),
+    corredor:     document.getElementById('aduanaCorredor')?.value||'',
+    notas:      document.getElementById('notas').value,
+    costRows:   getTableRows('costBody'),
+    ventaRows:  getTableRows('ventaBody'),
+    costo, venta, profit, pct: venta>0?+((profit/venta)*100).toFixed(2):0
+  };
+}
+
+// ── VALIDATION ──
+function validateRouting(){
+  const errors = [];
+
+  // Section 1 - Shipment mandatory fields
+  const tipo = document.getElementById('tipoOperacion')?.value;
+  if(!tipo) errors.push('Tipo de Operación');
+  const incoterm = document.getElementById('incoterm')?.value;
+  if(!incoterm) errors.push('Incoterm');
+  const tipoMov = document.getElementById('tipoMov')?.value;
+  if(!tipoMov) errors.push('Tipo de Movimiento');
+  const pol = document.getElementById('pol')?.value?.trim();
+  if(!pol) errors.push('POL / AOL');
+  const podVal = getPodValue();
+  if(!podVal) errors.push('POD');
+  const mbl = document.getElementById('mblType')?.value;
+  if(!mbl) errors.push('MBL / HBL');
+
+  // Section 2 - Shipper mandatory
+  if(!document.getElementById('shipperName')?.value?.trim()) errors.push('Nombre del Shipper');
+
+  // Section 3 - Consignee mandatory
+  if(!document.getElementById('consigneeName')?.value?.trim()) errors.push('Nombre del Consignee');
+  if(!document.getElementById('consigneeRUC')?.value?.trim()) errors.push('RUC del Consignee');
+
+  // Opciones adicionales: if checked, sub-fields required
+  if(document.getElementById('chkSeguro')?.checked){
+    const val = document.getElementById('seguroValor')?.value;
+    if(!val || parseFloat(val) <= 0) errors.push('Valor del Seguro de Carga');
+  }
+  // Acarreo: transportista is optional, no validation required
+  if(document.getElementById('chkAduana')?.checked){
+    if(!document.getElementById('aduanaCorredor')?.value?.trim()) errors.push('Nombre del Corredor de Aduanas');
+  }
+
+  return errors;
+}
+
+function saveRouting(){
+  const rid = document.getElementById('routingId').value;
+  if(!rid){ showBanner('Selecciona un comercial para generar el número de routing.','error'); return; }
+
+  const errors = validateRouting();
+  if(errors.length){
+    showBanner('Campos obligatorios incompletos: ' + errors.join(', '), 'error');
+    return;
+  }
+
+  const isEditing = editingId !== null;
+  const record = collectRecord();
+  const prevComercial = record.comercial;
+
+  // 1. Save to localStorage
+  const data = loadRoutings();
+  const idx = data.findIndex(r=>r.id===record.id);
+  if(idx>=0) data[idx]=record; else data.push(record);
+  saveRoutings(data);
+
+  // Save shipper and consignee for future autocomplete
+  const sName = (document.getElementById('shipperName')?.value||'').toUpperCase().trim();
+  const cName = (document.getElementById('consigneeName')?.value||'').toUpperCase().trim();
+  if(sName) saveContact('shippers', sName, {
+    dir:   document.getElementById('shipperDir')?.value||'',
+    email: document.getElementById('shipperEmail')?.value||'',
+    tel:   document.getElementById('shipperTel')?.value||''
+  });
+  if(cName) saveContact('consignees', cName, {
+    ruc:   document.getElementById('consigneeRUC')?.value||'',
+    dir:   document.getElementById('consigneeDir')?.value||'',
+    email: document.getElementById('consigneeEmail')?.value||'',
+    tel:   document.getElementById('consigneeTel')?.value||''
+  });
+  // Refresh datalists
+  initDataLists();
+
+  // Both new and editing: stay on form with data intact
+  editingId = record.id;
+  const btnG = document.getElementById('btnGenerar');
+  if(btnG) btnG.textContent = isEditing ? 'Actualizar Routing' : 'Routing Generado ✓';
+  renderTopActions('form');
+  setTimeout(() => showBanner(
+    isEditing
+      ? 'Routing ' + rid + ' actualizado correctamente.'
+      : 'Routing ' + rid + ' generado correctamente. Toca + Nuevo Routing para el siguiente.'
+  ), 100);
+}
+
+function loadIntoForm(record){
+  editingId = record.id;
+
+  // FIRST: switch to form tab so all DOM elements are accessible
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelector('.tab').classList.add('active');
+  document.getElementById('page-form').classList.add('active');
+  document.getElementById('pageBadge').textContent = 'Routing Order';
+
+  // set tipo
+  document.querySelectorAll('.type-opt').forEach(b=>{
+    b.classList.toggle('on', b.textContent===record.tipo);
+  });
+  const tipoSel=document.getElementById('tipoOperacion');
+  if(tipoSel) tipoSel.value=record.tipo||'';
+
+  const set = (id,val) => { const el=document.getElementById(id); if(el && val!==undefined) el.value=val; };
+  set('routingId',   record.routingId);
+  set('routingDate', record.fecha);
+  const ssEl2=document.getElementById('salesSupport');if(ssEl2)ssEl2.value=record.salesSupport||'';
+  set('comercialSupport', record.comercial);
+  set('pol',         record.pol);
+  // POD
+  const podSel = document.getElementById('podSelect');
+  const podOth = document.getElementById('podOther');
+  if(podSel){
+    const knownPods = ['MANZANILLO','BALBOA','CCT','RODMAN','CRISTOBAL','COLON FZ'];
+    if(knownPods.includes(record.pod)){ podSel.value=record.pod; podOth.style.display='none'; }
+    else if(record.pod){ podSel.value='OTROS'; podOth.style.display='block'; podOth.value=record.pod; }
+  }
+  const navSel = document.getElementById('navieraSelect');
+  const navOth = document.getElementById('navieraOther');
+  if(navSel){
+    const knownNav = ['MAERSK','MSC','CMA CGM','COSCO','EVERGREEN','HAPAG-LLOYD','ONE','ZIM','YANG MING','HMM','OOCL','KING OCEAN','COPA AIRLINES','AMERICAN AIRLINES','AVIANCA CARGO','LATAM CARGO','FEDEX','DHL EXPRESS','UPS'];
+    if(knownNav.includes(record.naviera)){ navSel.value=record.naviera; if(navOth)navOth.style.display='none'; }
+    else if(record.naviera){ navSel.value='OTROS'; if(navOth){navOth.style.display='block';navOth.value=record.naviera;} }
+    else { navSel.value=''; }
+  }
+  set('incoterm',    record.incoterm);
+  set('tipoMov',     record.tipoMov);
+  set('mblType',     record.mblType);
+  set('facturarA',   record.facturarA);
+  set('agenteOrigen',record.agenteOrigen);
+  set('agenteDestino',record.agenteDestino);
+  set('diasLibres',  record.diasLibres);
+  set('shipperName', record.shipper);
+  set('shipperDir',  record.shipperDir);
+  set('shipperEmail',record.shipperEmail);
+  set('shipperTel',  record.shipperTel);
+  set('consigneeName',  record.consignee);
+  set('consigneeRUC',   record.consigneeRUC);
+  set('consigneeDir',   record.consigneeDir);
+  set('consigneeEmail', record.consigneeEmail);
+  set('consigneeTel',   record.consigneeTel);
+  set('mercancia',   record.mercancia);
+  set('tipoMovCarga',record.tipoMovCarga);
+  set('contenedor',  record.contenedor);
+  set('cantidad',    record.cantidad);
+  set('peso',        record.peso);
+  set('cbm',         record.cbm);
+  set('po',          record.po);
+  set('notas',       record.notas);
+
+  // opciones adicionales
+  const chkSeg = document.getElementById('chkSeguro');
+  if(chkSeg){ chkSeg.checked = record.seguro||false; toggleOpcion('seguro'); }
+  const segV = document.getElementById('seguroValor'); if(segV) segV.value = record.seguroValor||'';
+  const segM = document.getElementById('seguroMoneda'); if(segM) segM.value = record.seguroMoneda||'USD';
+  const chkAc = document.getElementById('chkAcarreo');
+  if(chkAc){ chkAc.checked = record.acarreo||false; toggleOpcion('acarreo'); }
+  const tSel = document.getElementById('acarreoTransportSelect');
+  const tInp = document.getElementById('acarreoTransportista');
+  const knownT = ['ZEA CUSTOM','M&H','ALFA DYNAMIC','TRANSIMEX','SELECARGO','BLESS','TRANSPORTE BOSQUE','FULL CARGO','SOPORTE LOGISTICO','HUGO TRANSPORT'];
+  if(tSel && record.transportista){
+    if(knownT.includes(record.transportista)){ tSel.value=record.transportista; if(tInp)tInp.style.display='none'; }
+    else{ tSel.value='OTROS'; if(tInp){tInp.style.display='block';tInp.value=record.transportista;} }
+  }
+  const chkAd = document.getElementById('chkAduana');
+  if(chkAd){ chkAd.checked = record.aduana||false; toggleOpcion('aduana'); }
+  const adC = document.getElementById('aduanaCorredor'); if(adC) adC.value = record.corredor||'';
+
+  // tables
+  document.getElementById('costBody').innerHTML='';
+  document.getElementById('ventaBody').innerHTML='';
+  (record.costRows||[]).forEach(r=>makeCostRow('costBody',r.item,r.unit,r.qty,r.cur));
+  (record.ventaRows||[]).forEach(r=>makeCostRow('ventaBody',r.item,r.unit,r.qty,r.cur));
+
+  document.getElementById('seqInfo').textContent = '';
+  renderTopActions('form');
+  // Also update top right indicator after brief delay (DOM must be ready)
+  setTimeout(()=>{
+    renderTopActions('form');
+    const btnG=document.getElementById('btnGenerar');
+    if(btnG) btnG.textContent='Actualizar Routing';
+  },50);
+  initDataLists();
+  // Scroll to top
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function newRouting(){
+  editingId = null;
+  document.querySelectorAll('#page-form input[type=text],#page-form input[type=email],#page-form input[type=tel],#page-form input[type=number],#page-form textarea').forEach(el=>el.value='');
+  document.getElementById('routingId').value='';
+  document.getElementById('diasLibres').value='7';
+  document.getElementById('costBody').innerHTML='';
+  document.getElementById('ventaBody').innerHTML='';
+  document.getElementById('seqInfo').textContent='';
+  const btnG=document.getElementById('btnGenerar');if(btnG)btnG.textContent='Generar Routing';
+  ['chkSeguro','chkAcarreo','chkAduana'].forEach(id=>{const el=document.getElementById(id);if(el)el.checked=false;});
+  const tSel2=document.getElementById('acarreoTransportSelect');if(tSel2)tSel2.value='';
+  const tInp2=document.getElementById('acarreoTransportista');if(tInp2){tInp2.style.display='none';tInp2.value='';}
+  ['extraSeguro','extraAcarreo','extraAduana'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+  ['seguroValor','acarreoTransportista','aduanaCorredor'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  const ts=document.getElementById('tipoOperacion');if(ts)ts.value='';
+  const ps=document.getElementById('podSelect');if(ps)ps.value='';
+  const po=document.getElementById('podOther');if(po){po.style.display='none';po.value='';}
+  const ns=document.getElementById('navieraSelect');if(ns)ns.value='';
+  const no=document.getElementById('navieraOther');if(no){no.style.display='none';no.value='';}
+  document.querySelectorAll('.type-opt').forEach(b=>b.classList.remove('on'));
+  recalc();
+  renderTopActions('form');
+}
+
+// ── BITACORA ──
+function renderBitacora(){
+  const q       = (document.getElementById('searchInput')?.value||'').toLowerCase();
+  const fTipo   = document.getElementById('filterTipo')?.value||'';
+  const fCom    = document.getElementById('filterComercial')?.value||'';
+  const fCli    = document.getElementById('filterCliente')?.value||'';
+  const fDesde  = document.getElementById('filterFechaDesde')?.value||'';
+  const fHasta  = document.getElementById('filterFechaHasta')?.value||'';
+  let all = loadRoutings().slice().sort((a,b)=>b.fecha.localeCompare(a.fecha));
+
+  // Populate client dropdown dynamically
+  const clientSel = document.getElementById('filterCliente');
+  const clients = [...new Set(all.map(r=>r.consignee||'').filter(Boolean))].sort();
+  const curVal = clientSel.value;
+  clientSel.innerHTML = '<option value="">Todos los clientes</option>' +
+    clients.map(c=>`<option value="${c}" ${c===curVal?'selected':''}>${c}</option>`).join('');
+
+  // Apply filters
+  let data = all;
+  if(q)      data=data.filter(r=>[r.routingId,r.consignee,r.pol,r.pod,r.comercial,r.shipper,r.naviera].join(' ').toLowerCase().includes(q));
+  if(fTipo)  data=data.filter(r=>r.tipo===fTipo);
+  if(fCom)   data=data.filter(r=>r.comercial===fCom);
+  if(fCli)   data=data.filter(r=>r.consignee===fCli);
+  if(fDesde) data=data.filter(r=>r.fecha>=fDesde);
+  if(fHasta) data=data.filter(r=>r.fecha<=fHasta);
+
+  const el = document.getElementById('bitacoraCards');
+  if(!data.length){
+    el.innerHTML='<div class="empty-state"><strong>Sin resultados</strong>No hay routings que coincidan con la búsqueda.</div>';
+    return;
+  }
+
+  const CNAMES = {'AA':'Alejandra Arevalo','AL':'Alexandra Lombardo','AG':'Anthony Gomez','JC':'Javier Cedeño','JB':'Juan Bocanegra','JCU':'Julian Cuellar','KR':'Keyla Del Rosario','LC':'Luis Carlos Cortez','LR':'Luis Rodriguez','MD':'Maryuri Delgado','PH':'Pablo Hidalgo','PA':'Paola Amaya','YR':'Yurielis Rogers Fuentes'};
+
+  // Group by client
+  const grouped = {};
+  data.forEach(r => {
+    const key = r.consignee || 'Sin cliente';
+    if(!grouped[key]) grouped[key] = [];
+    grouped[key].push(r);
+  });
+
+  // Render grouped sections
+  el.innerHTML = Object.entries(grouped).map(([cliente, routings]) => {
+    const totalVenta = routings.reduce((s,r)=>s+r.venta,0);
+    const totalProfit = routings.reduce((s,r)=>s+r.profit,0);
+    const cards = routings.map(r=>`
+      <div class="routing-card" title="Clic para editar" onclick="loadIntoForm(${JSON.stringify(r).replace(/"/g,'&quot;')})">
+        <span class="rc-id">${r.routingId||'—'}</span>
+        <span class="rc-date">${r.fecha||'—'}</span>
+        <span class="rc-tipo"><span class="badge blue">${r.tipo||'—'}</span></span>
+        <span class="rc-ruta">${r.pol||'—'} → ${r.pod||'—'}</span>
+        <span class="rc-amount">${FMT2(r.venta)}</span>
+        <span class="profit-badge ${r.profit>=0?'pos':'neg'}">${FMT2(r.profit)} (${r.pct}%)</span>
+        <span style="font-size:11px;color:var(--gray-mid)">${CNAMES[r.comercial]||r.comercial||'—'}${r.salesSupport?' · '+r.salesSupport:''}</span>
+        <button onclick="event.stopPropagation();duplicateRouting(${r.id})" title="Duplicar routing" style="font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;background:var(--blue-lt);border:1.5px solid var(--blue-bd);color:var(--navy);border-radius:5px;padding:4px 10px;cursor:pointer;transition:all .12s;white-space:nowrap;" onmouseover="this.style.background='var(--navy)';this.style.color='#fff'" onmouseout="this.style.background='var(--blue-lt)';this.style.color='var(--navy)'">Duplicar</button>
+        <button class="del-rec" onclick="event.stopPropagation();deleteRecord(${r.id})" title="Eliminar">×</button>
+      </div>`).join('');
+
+    return `
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;
+          padding:7px 14px;background:var(--navy);border-radius:7px 7px 0 0;
+          cursor:pointer;" onclick="toggleGroup(this)">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:12px;font-weight:600;color:#fff;">${cliente}</span>
+            <span class="badge blue" style="background:rgba(255,255,255,.15);color:#fff;font-size:10px;">${routings.length} routing${routings.length!==1?'s':''}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:16px;">
+            <span style="font-size:11px;color:rgba(255,255,255,.6);">Venta: <strong style="color:#fff">${FMT2(totalVenta)}</strong></span>
+            <span style="font-size:11px;color:${totalProfit>=0?'#86efac':'#fca5a5'};">Utilidad: <strong>${FMT2(totalProfit)}</strong></span>
+            <span style="font-size:13px;color:rgba(255,255,255,.5);">▾</span>
+          </div>
+        </div>
+        <div class="group-body" style="display:flex;flex-direction:column;gap:6px;padding:8px;
+          border:1px solid var(--gray);border-top:none;border-radius:0 0 7px 7px;">
+          ${cards}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function toggleGroup(header){
+  const body = header.nextElementSibling;
+  const arrow = header.querySelector('span:last-child');
+  if(body.style.display==='none'){
+    body.style.display='';
+    arrow.textContent='▾';
+  } else {
+    body.style.display='none';
+    arrow.textContent='▸';
+  }
+}
+
+function deleteRecord(id){
+  if(!confirm('¿Eliminar este routing?')) return;
+  saveRoutings(loadRoutings().filter(r=>r.id!==id));
+  renderBitacora();
+}
+function clearAll(){
+  if(!confirm('¿Eliminar TODOS los registros de la bitácora?')) return;
+  localStorage.removeItem(SK); renderBitacora();
+}
+
+// ── BANNER ──
+function showBanner(msg, type='ok'){
+  const b=document.getElementById('saveBanner');
+  b.style.background = type==='error' ? 'var(--red-bg)' : 'var(--green-bg)';
+  b.style.borderColor = type==='error' ? '#fca5a5' : '#bbf7d0';
+  b.style.color = type==='error' ? 'var(--red)' : 'var(--green)';
+  b.textContent=msg; b.classList.add('show');
+  setTimeout(()=>b.classList.remove('show'),4000);
+}
+
+// ── DASHBOARD ──
+function rebuildChart(id,builder){
+  if(charts[id]){charts[id].destroy();delete charts[id];}
+  const canvas=document.getElementById(id); if(!canvas)return;
+  const parent=canvas.closest('.card-body');
+  parent.innerHTML=`<canvas id="${id}"></canvas>`;
+  charts[id]=builder(document.getElementById(id));
+}
+
+function renderDashboard(){
+  const data=loadRoutings();
+  const emp=s=>`<div class="empty-state"><strong>Sin datos</strong>${s}</div>`;
+  if(!data.length){
+    ['kpiTotal','kpiVenta','kpiCosto','kpiProfit','kpiSeguros','kpiAduana'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='0';});
+    ['rutasContainer','clientesContainer','historialContainer'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=emp('');});
+    ['chartMensual','chartTipo','chartRent'].forEach(id=>{const c=document.getElementById(id);if(c)c.closest('.card-body').innerHTML=emp('');});
+    return;
+  }
+
+  const latest=data.reduce((a,b)=>a.fecha>b.fecha?a:b);
+  document.getElementById('lastUpdate').textContent='Última op: '+latest.fecha;
+  const tv=data.reduce((a,r)=>a+r.venta,0), tc=data.reduce((a,r)=>a+r.costo,0);
+  const tp=tv-tc, ap=tv>0?((tp/tv)*100).toFixed(1):0, seg=data.filter(r=>r.seguro).length;
+  const adu=data.filter(r=>r.aduana).length;
+  document.getElementById('kpiTotal').textContent=data.length;
+  document.getElementById('kpiVenta').textContent=FMT(tv);
+  document.getElementById('kpiCosto').textContent=FMT(tc);
+  document.getElementById('kpiProfit').textContent=FMT(tp);
+  document.getElementById('kpiProfitPct').textContent=ap+'% margen';
+  document.getElementById('kpiSeguros').textContent=seg;
+  document.getElementById('kpiSegPct').textContent=((seg/data.length)*100).toFixed(0)+'% de ops.';
+  document.getElementById('kpiAduana').textContent=adu;
+  document.getElementById('kpiAduanaPct').textContent=((adu/data.length)*100).toFixed(0)+'% de ops.';
+  document.getElementById('kpiProfitCard').className='kpi-card '+(tp>=0?'gl':'rl');
+
+  const bm={};
+  data.forEach(r=>{
+    const d=new Date(r.fecha+'T12:00:00');if(isNaN(d))return;
+    const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    if(!bm[k])bm[k]={label:MONTHS[d.getMonth()]+' '+d.getFullYear(),venta:0,costo:0};
+    bm[k].venta+=r.venta;bm[k].costo+=r.costo;
+  });
+  const mk=Object.keys(bm).sort();
+  const ml=mk.map(k=>bm[k].label);
+  const mv=mk.map(k=>+bm[k].venta.toFixed(2));
+  const mc=mk.map(k=>+bm[k].costo.toFixed(2));
+  const mr=mk.map(k=>{const v=bm[k].venta,c=bm[k].costo;return v>0?+((v-c)/v*100).toFixed(1):0;});
+
+  const grd={color:'#dce3ed55'}, tf={family:'DM Mono',size:10}, af={family:'DM Sans',size:10};
+  rebuildChart('chartMensual',ctx=>new Chart(ctx,{type:'bar',data:{labels:ml,datasets:[
+    {label:'Venta',data:mv,backgroundColor:'#0d2e5e',borderRadius:4},
+    {label:'Costo',data:mc,backgroundColor:'#00b4dc',borderRadius:4}
+  ]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{font:{family:'DM Sans',size:11}}}},
+    scales:{y:{ticks:{callback:v=>'$'+v.toLocaleString(),font:tf},grid:grd},x:{ticks:{font:af},grid:{display:false}}}}}));
+
+  const bt={};data.forEach(r=>{bt[r.tipo]=(bt[r.tipo]||0)+1;});
+  rebuildChart('chartTipo',ctx=>new Chart(ctx,{type:'doughnut',data:{labels:Object.keys(bt),datasets:[{
+    data:Object.values(bt),backgroundColor:['#0d2e5e','#00b4dc','#8cb414','#e07b2a','#1459a8'],borderWidth:2,borderColor:'#fff'
+  }]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{position:'bottom',labels:{font:{family:'DM Sans',size:11},padding:12}}}}}));
+
+  rebuildChart('chartRent',ctx=>new Chart(ctx,{type:'line',data:{labels:ml,datasets:[{
+    label:'%',data:mr,borderColor:'#8cb414',backgroundColor:'rgba(140,180,20,.1)',fill:true,tension:0.35,pointRadius:4,pointBackgroundColor:'#8cb414'
+  }]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},
+    scales:{y:{ticks:{callback:v=>v+'%',font:tf},grid:grd},x:{ticks:{font:af},grid:{display:false}}}}}));
+
+  const br={};data.forEach(r=>{if(!r.pol&&!r.pod)return;const k=(r.pol||'?')+' → '+(r.pod||'?');if(!br[k])br[k]={count:0,venta:0};br[k].count++;br[k].venta+=r.venta;});
+  const tr2=Object.entries(br).sort((a,b)=>b[1].count-a[1].count).slice(0,6);
+  document.getElementById('rutasContainer').innerHTML=tr2.length?`<table class="mini-table"><thead><tr><th>Ruta</th><th class="r">Ops.</th><th class="r">Facturado</th></tr></thead><tbody>${tr2.map(([r,d])=>`<tr><td>${r}</td><td class="r"><span class="badge blue">${d.count}</span></td><td class="r mono">${FMT(d.venta)}</td></tr>`).join('')}</tbody></table>`:emp('');
+
+  const bc={};data.forEach(r=>{const k=r.consignee||'Sin nombre';if(!bc[k])bc[k]={count:0,venta:0,costo:0,ops:[]};bc[k].count++;bc[k].venta+=r.venta;bc[k].costo+=r.costo;bc[k].ops.push(r);});
+  const tc2=Object.entries(bc).sort((a,b)=>b[1].venta-a[1].venta).slice(0,8);
+  document.getElementById('clientesContainer').innerHTML=`<table class="mini-table"><thead><tr><th>Cliente</th><th class="r">Ops.</th><th class="r">Venta</th></tr></thead><tbody>${tc2.map(([n,d])=>`<tr style="cursor:pointer;" onclick="openClienteModal(${JSON.stringify(n)})" title="Ver historial de ${n}"><td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent);text-decoration:underline dotted;">${n}</td><td class="r"><span class="badge blue">${d.count}</span></td><td class="r mono">${FMT(d.venta)}</td></tr>`).join('')}</tbody></table>`;
+
+  // ── Historial por mes y día ──
+  const hm={};
+  data.forEach(r=>{
+    const d=new Date(r.fecha+'T12:00:00');if(isNaN(d))return;
+    const mk=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    const dk=r.fecha;
+    if(!hm[mk])hm[mk]={label:MONTHS[d.getMonth()]+' '+d.getFullYear(),days:{},count:0,venta:0,costo:0};
+    hm[mk].count++;hm[mk].venta+=r.venta;hm[mk].costo+=r.costo;
+    if(!hm[mk].days[dk])hm[mk].days[dk]={count:0,venta:0,ops:[]};
+    hm[mk].days[dk].count++;hm[mk].days[dk].venta+=r.venta;hm[mk].days[dk].ops.push(r);
+  });
+  const hmKeys=Object.keys(hm).sort().reverse();
+  const hEl=document.getElementById('historialContainer');
+  if(!hmKeys.length){hEl.innerHTML=emp('');return;}
+  hEl.innerHTML=hmKeys.map(mk=>{
+    const m=hm[mk];
+    const dayRows=Object.entries(m.days).sort((a,b)=>b[0].localeCompare(a[0])).map(([dk,dd])=>{
+      const fd=new Date(dk+'T12:00:00');const dayLabel=isNaN(fd)?dk:fd.toLocaleDateString('es-PA',{weekday:'short',day:'2-digit',month:'short'});
+      const dayProfit=dd.ops.reduce((s,r)=>s+(r.profit||0),0);
+      const dayPct=dd.venta>0?((dayProfit/dd.venta)*100).toFixed(1)+'%':'—';
+      return `<tr><td style="padding-left:28px;font-size:12px;color:var(--text-mid);">${dayLabel}</td><td class="r"><span class="badge blue">${dd.count}</span></td><td class="r mono" style="font-size:12px;">${FMT(dd.venta)}</td><td class="r" style="font-size:12px;font-weight:600;color:${dayProfit>=0?'var(--green)':'var(--red)'}">${FMT(dayProfit)} <span style="font-weight:400;opacity:.75;">(${dayPct})</span></td></tr>`;
+    }).join('');
+    return `<table class="mini-table" style="margin-bottom:8px;">
+      <thead><tr style="cursor:pointer;" onclick="this.closest('table').querySelector('tbody').style.display=this.closest('table').querySelector('tbody').style.display==='none'?'':'none'">
+        <th style="font-size:13px;font-weight:700;color:var(--navy);">▾ ${m.label}</th>
+        <th class="r"><span class="badge blue">${m.count} ops.</span></th>
+        <th class="r mono" style="font-weight:600;">${FMT(m.venta)}</th>
+        <th class="r" style="font-weight:600;color:${(m.venta-(m.costo||0))>=0?'var(--green)':'var(--red)'};">${FMT(m.venta-(m.costo||0))}</th>
+      </tr></thead>
+      <tbody>${dayRows}</tbody>
+    </table>`;
+  }).join('');
+}
+
+// ── Cliente Modal ──
+function openClienteModal(nombre){
+  const data=loadRoutings();
+  const ops=data.filter(r=>(r.consignee||'Sin nombre')===nombre);
+  if(!ops.length)return;
+  const tv=ops.reduce((a,r)=>a+r.venta,0),tc=ops.reduce((a,r)=>a+r.costo,0),tp=tv-tc;
+  const pct=tv>0?((tp/tv)*100).toFixed(1)+'%':'—';
+  document.getElementById('clienteModalTitle').textContent=nombre;
+  document.getElementById('clienteModalKPIs').innerHTML=`
+    <div style="background:var(--bg);border-radius:8px;padding:10px 16px;min-width:110px;text-align:center"><div style="font-size:10px;color:var(--text-mid);text-transform:uppercase;letter-spacing:.5px;">Operaciones</div><div style="font-size:20px;font-weight:700;color:var(--navy)">${ops.length}</div></div>
+    <div style="background:var(--bg);border-radius:8px;padding:10px 16px;min-width:110px;text-align:center"><div style="font-size:10px;color:var(--text-mid);text-transform:uppercase;letter-spacing:.5px;">Facturado</div><div style="font-size:20px;font-weight:700;color:var(--navy)">${FMT(tv)}</div></div>
+    <div style="background:var(--bg);border-radius:8px;padding:10px 16px;min-width:110px;text-align:center"><div style="font-size:10px;color:var(--text-mid);text-transform:uppercase;letter-spacing:.5px;">Margen</div><div style="font-size:20px;font-weight:700;color:${tp>=0?'var(--green)':'var(--red)'}">${FMT(tp)} <span style="font-size:12px;">(${pct})</span></div></div>`;
+  const rows=ops.sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(r=>`<tr>
+    <td style="font-size:12px;">${r.fecha||'—'}</td>
+    <td style="font-size:12px;font-weight:600;">${r.routingId||'—'}</td>
+    <td style="font-size:12px;">${(r.pol||'—')+' → '+(r.pod||'—')}</td>
+    <td style="font-size:12px;">${r.tipoMov||'—'}</td>
+    <td class="r mono" style="font-size:12px;">${FMT(r.venta)}</td>
+    <td class="r" style="font-size:12px;color:${(r.venta-r.costo)>=0?'var(--green)':'var(--red)'}">${FMT(r.venta-r.costo)}</td>
+  </tr>`).join('');
+  document.getElementById('clienteModalTable').innerHTML=`<table class="mini-table"><thead><tr><th>Fecha</th><th>Routing ID</th><th>Ruta</th><th>Tipo</th><th class="r">Venta</th><th class="r">Margen</th></tr></thead><tbody>${rows}</tbody></table>`;
+  document.getElementById('clienteModal').style.display='flex';
+}
+
+// ── SET TODAY DATE ──
+document.getElementById('routingDate').value = new Date().toISOString().slice(0,10);
+
+
+// ── PRINT ──
+function printRouting(){
+  const rid = document.getElementById('routingId').value;
+  if(!rid){ showBanner('Escribe el número de routing primero.','error'); return; }
+  const errors = validateRouting();
+  if(errors.length){
+    showBanner('Campos obligatorios incompletos: ' + errors.join(', '), 'error');
+    return;
+  }
+  const origTitle = document.title;
+  document.title = 'ROUTING ORDER ' + rid;
+
+  // Force extra option fields visible for print
+  ['extraSeguro','extraAcarreo','extraAduana'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.setAttribute('data-was', el.style.display);
+  });
+  if(document.getElementById('chkSeguro')?.checked)  document.getElementById('extraSeguro').style.display='block';
+  if(document.getElementById('chkAcarreo')?.checked) document.getElementById('extraAcarreo').style.display='block';
+  if(document.getElementById('chkAduana')?.checked)  document.getElementById('extraAduana').style.display='block';
+
+  // Fill print-only header fields
+  document.getElementById('printRoutingId').textContent = rid;
+  document.getElementById('printFecha').textContent = 'Fecha: ' + (document.getElementById('routingDate').value || '');
+  const cnames = {LC:'Luis Cortes',MV:'Milagros Villarreal',PA:'Paola Alonso',JR:'Jose Rodriguez'};
+  const cv = document.getElementById('comercialSupport').value;
+  const ss = document.getElementById('salesSupport')?.value||'';
+  document.getElementById('printComercial').textContent = 'Comercial: ' + (cnames[cv] || cv || '') + (ss ? '  |  Support: '+ss : '');
+  document.getElementById('printTipo').textContent = 'Tipo: ' + (document.querySelector('.type-opt.on')?.textContent || '');
+  window.print();
+  document.title = origTitle;
+  // Restore extra fields to their original display state
+  ['extraSeguro','extraAcarreo','extraAduana'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el){
+      const was = el.getAttribute('data-was');
+      if(was !== null) el.style.display = was;
+      el.removeAttribute('data-was');
+    }
+  });
+}
+
+
+// ── EXPORT EXCEL ──
+function exportExcel(){
+  const data = loadRoutings();
+  if(!data.length){ alert('No hay registros para exportar.'); return; }
+
+  const CNAMES = {'AA':'Alejandra Arevalo','AL':'Alexandra Lombardo','AG':'Anthony Gomez','JC':'Javier Cedeño','JB':'Juan Bocanegra','JCU':'Julian Cuellar','KR':'Keyla Del Rosario','LC':'Luis Carlos Cortez','LR':'Luis Rodriguez','MD':'Maryuri Delgado','PH':'Pablo Hidalgo','PA':'Paola Amaya','YR':'Yurielis Rogers Fuentes'};
+
+  const headers = [
+    'Routing #','Fecha','Tipo','Comercial','Sales Support','Incoterm','Tipo Movimiento',
+    'POL / AOL','POD / AOD','Naviera','MBL/HBL','Facturar A',
+    'Shipper','Consignee','RUC Consignee',
+    'Mercancía','Mov. Carga','Contenedor','Cantidad','Peso','CBM',
+    'PO','Seguro','Acarreo','Aduana',
+    'Costo Total','Venta Total','Rentabilidad $','Rentabilidad %',
+    'Notas'
+  ];
+
+  const rows = data.map(r => [
+    r.routingId || '',
+    r.fecha || '',
+    r.tipo || '',
+    CNAMES[r.comercial] || r.comercial || '',
+    r.salesSupport || '',
+    r.incoterm || '',
+    r.tipoMov || '',
+    r.pol || '',
+    r.pod || '',
+    r.naviera || '',
+    r.mblType || '',
+    r.facturarA || '',
+    r.shipper || '',
+    r.consignee || '',
+    r.consigneeRUC || '',
+    r.mercancia || '',
+    r.tipoMovCarga || '',
+    r.contenedor || '',
+    r.cantidad || '',
+    r.peso || '',
+    r.cbm || '',
+    r.po || '',
+    r.seguro ? 'Sí' : 'No',
+    r.acarreo ? 'Sí' : 'No',
+    r.aduana ? 'Sí' : 'No',
+    r.costo || 0,
+    r.venta || 0,
+    r.profit || 0,
+    r.pct || 0,
+    r.notas || ''
+  ]);
+
+  // Build CSV with BOM for Excel UTF-8
+  const BOM = '\uFEFF';
+  const escape = v => {
+    const s = String(v);
+    return (s.includes(',') || s.includes('"') || s.includes('\n'))
+      ? '"' + s.replace(/"/g,'""') + '"' : s;
+  };
+  const csvRows = [headers, ...rows].map(row => row.map(escape).join(','));
+  const csv = BOM + csvRows.join('\r\n');
+
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  const today = new Date().toISOString().slice(0,10);
+  a.download = 'Alonso_Routings_' + today + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+
+
+
+
+// ── IMPORTAR CIERRE DESDE EXCEL ──
+function importarCierre(input){
+  const file = input.files[0];
+  if(!file){ return; }
+  input.value = '';
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try {
+      const data = e.target.result;
+      const wb = XLSX.read(data, { type: 'array', cellDates: true });
+
+      let importados = 0, errores = [];
+
+      wb.SheetNames.forEach(sheetName => {
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+
+        // Helper: buscar valor en la fila siguiente a una etiqueta
+        const find = (label) => {
+          for(let i=0;i<rows.length;i++){
+            for(let j=0;j<rows[i].length;j++){
+              const cell = String(rows[i][j]||'').trim().toLowerCase();
+              if(cell.includes(label.toLowerCase())){
+                // Buscar valor en la misma fila (columna siguiente)
+                for(let k=j+1;k<rows[i].length;k++){
+                  const v = rows[i][k];
+                  if(v!==null && v!==undefined && String(v).trim()!=='') return String(v).trim();
+                }
+                // O en la fila siguiente misma columna
+                if(rows[i+1] && rows[i+1][j]!=='') return String(rows[i+1][j]).trim();
+              }
+            }
+          }
+          return '';
+        };
+
+        // Detectar tipo de operación (checkbox marcado en fila 0/2)
+        const topText = (rows[0]||[]).concat(rows[2]||[]).map(v=>String(v||'').toUpperCase());
+        let tipo = 'IMPORTACION';
+        if(topText.some(v=>v.includes('EXPORTAC'))) tipo='EXPORTACION';
+        else if(topText.some(v=>v.includes('TRIANGULAC'))) tipo='TRIANGULACION';
+        else if(topText.some(v=>v.includes('SERVICIOS'))) tipo='SERVICIOS';
+
+        // Fecha
+        let fechaRaw = find('Fecha');
+        let fecha = '';
+        if(fechaRaw){
+          const d = new Date(fechaRaw);
+          if(!isNaN(d)) fecha = d.toISOString().slice(0,10);
+          else fecha = fechaRaw.slice(0,10);
+        }
+
+        const routingId = find('Routing:') || find('Routing #') || find('Routing');
+        if(!routingId){ errores.push(sheetName+': sin Routing ID'); return; }
+
+        // Comercial
+        const comercialRaw = (find('Comercial') || '').toUpperCase();
+        let comercial = 'LC';
+        if(comercialRaw.includes('MILAGROS')) comercial='MV';
+        else if(comercialRaw.includes('PAOLA')) comercial='PA';
+        else if(comercialRaw.includes('JOSE')) comercial='JR';
+
+        // Costos — buscar bloque "COSTO DE LA OPERACIÓN"
+        let costRows=[], ventaRows=[];
+        let inCost=false, inVenta=false;
+        for(let i=0;i<rows.length;i++){
+          const r0 = String(rows[i][0]||'').trim();
+          const r1 = String(rows[i][1]||'').trim();
+          if(r0.toUpperCase().includes('COSTO DE LA OPERACI')){ inCost=true; inVenta=false; continue; }
+          if(r0.toUpperCase().includes('VENTA DE LA OPERACI')){ inVenta=true; inCost=false; continue; }
+          if(r0.toUpperCase().includes('GRAN TOTAL') || r0.toUpperCase().includes('TOTAL A FACTURAR')){ inCost=false; inVenta=false; continue; }
+          if(r0.toUpperCase()==='ITEMS') continue; // header row
+          if((inCost||inVenta) && r0 && r1 && !isNaN(parseFloat(r1))){
+            const item=r0, unit=parseFloat(r1)||0, qty=parseFloat(String(rows[i][2]||1))||1;
+            const cur=String(rows[i][3]||'USD').trim()||'USD';
+            if(inCost) costRows.push({item,unit,qty,cur});
+            else ventaRows.push({item,unit,qty,cur});
+          }
+        }
+
+        const costo  = costRows.reduce((s,r)=>s+r.unit*r.qty, 0);
+        const venta  = ventaRows.reduce((s,r)=>s+r.unit*r.qty, 0);
+        const profit = venta - costo;
+        const pct    = venta>0 ? +((profit/venta)*100).toFixed(2) : 0;
+
+        const seguroRaw = find('SEGURO DE CARGA').toUpperCase();
+        const aduanaRaw = find('TRAMITE DE ADUANA').toUpperCase();
+
+        const record = {
+          id: Date.now() + Math.random(),
+          routingId,
+          fecha,
+          tipo,
+          comercial,
+          salesSupport: '',
+          incoterm:     find('Incoterm'),
+          tipoMov:      find('Tipo de movimiento:').replace(/\s+/g,'').toUpperCase() || find('MARITIMO')||'',
+          pol:          find('POL'),
+          pod:          find('POD'),
+          naviera:      find('Naviera'),
+          mblType:      find('MBL').includes('PREPAID')?'PREPAID':'COLLECT',
+          facturarA:    find('FACTURAR EMBARQUE'),
+          shipper:      find('2. SHIPPER') || find('Nombre:'),
+          shipperDir:   find('Direccion'),
+          shipperEmail: find('Email'),
+          shipperTel:   find('Telefono'),
+          consignee:    find('3. CONSIGNEE') || '',
+          consigneeRUC: find('RUC'),
+          consigneeDir: find('Dirección'),
+          consigneeEmail: find('Correo'),
+          consigneeTel:   find('Tlf'),
+          mercancia:    find('Tipo de mercancía'),
+          tipoMovCarga: find('Tipo de movimiento:') || 'FCL',
+          contenedor:   find('Tipo de contenedor'),
+          cantidad:     find('Cantidad'),
+          peso:         find('Peso'),
+          cbm:          find('CBM'),
+          po:           find('PO'),
+          seguro:       seguroRaw.includes(' SI ') || seguroRaw.startsWith('SI'),
+          acarreo:      false,
+          aduana:       aduanaRaw.includes(' SI ') || aduanaRaw.startsWith('SI'),
+          corredor:     '',
+          costRows, ventaRows,
+          costo: +costo.toFixed(2),
+          venta: +venta.toFixed(2),
+          profit: +profit.toFixed(2),
+          pct,
+          notas: find('NOTAS')
+        };
+
+        // Fix: consignee often on same row as "Nombre:" under CONSIGNEE section
+        // Re-extract shipper and consignee more carefully
+        let inShipper=false, inConsignee=false;
+        for(let i=0;i<rows.length;i++){
+          const r0=String(rows[i][0]||'').trim();
+          if(r0.includes('2. SHIPPER')){ inShipper=true; inConsignee=false; continue; }
+          if(r0.includes('3. CONSIGNEE')){ inConsignee=true; inShipper=false; continue; }
+          if(r0.match(/^\d+\./)) { inShipper=false; inConsignee=false; }
+          if((inShipper||inConsignee) && r0.toLowerCase().includes('nombre')){
+            const val=String(rows[i][1]||'').trim();
+            if(inShipper && val) record.shipper=val;
+            if(inConsignee && val) record.consignee=val;
+          }
+        }
+
+        // Check duplicate
+        const existing = loadRoutings();
+        if(existing.find(r=>r.routingId===routingId)){
+          errores.push(routingId+': ya existe, se omitió');
+          return;
+        }
+
+        existing.push(record);
+        saveRoutings(existing);
+        importados++;
+      });
+
+      let msg = `✅ ${importados} registro${importados!==1?'s':''} importado${importados!==1?'s':''} correctamente.`;
+      if(errores.length) msg += '\n⚠️ '+errores.join('\n');
+      alert(msg);
+      renderBitacora();
+
+    } catch(err){
+      alert('Error al leer el archivo: '+err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+
+function cancelEdit(){
+  if(!confirm('¿Cancelar edición y limpiar el formulario?')) return;
+  editingId = null;
+  newRouting();
+  renderTopActions('form');
+}
+
+
+function duplicateRouting(id){
+  const data = loadRoutings();
+  const original = data.find(r => r.id === id);
+  if(!original) return;
+
+  // Load into form as a NEW routing (editingId = null)
+  // Switch to form first
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelector('.tab').classList.add('active');
+  document.getElementById('page-form').classList.add('active');
+  document.getElementById('pageBadge').textContent = 'Routing Order';
+
+  // Load all data from original
+  editingId = null; // treat as NEW routing
+
+  // set tipo
+  document.querySelectorAll('.type-opt').forEach(b=>{
+    b.classList.toggle('on', b.textContent===original.tipo);
+  });
+  const tipoSel = document.getElementById('tipoOperacion');
+  if(tipoSel) tipoSel.value = original.tipo||'';
+
+  const set = (id,val) => { const el=document.getElementById(id); if(el && val!==undefined) el.value=val; };
+
+  // Clear routing # and date so user sets new ones
+  set('routingId',   '');
+  set('routingDate', new Date().toISOString().slice(0,10));
+  set('comercialSupport', original.comercial||'');
+  const ssEl=document.getElementById('salesSupport');if(ssEl)ssEl.value=original.salesSupport||'';
+
+  // Shipment
+  // POD
+  const podSel = document.getElementById('podSelect');
+  const podOth = document.getElementById('podOther');
+  if(podSel){
+    const knownPods = ['MANZANILLO','BALBOA','CCT','RODMAN','CRISTOBAL','COLON FZ'];
+    if(knownPods.includes(original.pod)){ podSel.value=original.pod; if(podOth)podOth.style.display='none'; }
+    else if(original.pod){ podSel.value='OTROS'; if(podOth){podOth.style.display='block';podOth.value=original.pod;} }
+    else podSel.value='';
+  }
+  // Naviera
+  const navSel = document.getElementById('navieraSelect');
+  const navOth = document.getElementById('navieraOther');
+  if(navSel){
+    const knownNav = ['MAERSK','MSC','CMA CGM','COSCO','EVERGREEN','HAPAG-LLOYD','ONE','ZIM','YANG MING','HMM','OOCL','KING OCEAN','COPA AIRLINES','AMERICAN AIRLINES','AVIANCA CARGO','LATAM CARGO','FEDEX','DHL EXPRESS','UPS'];
+    if(knownNav.includes(original.naviera)){ navSel.value=original.naviera; if(navOth)navOth.style.display='none'; }
+    else if(original.naviera){ navSel.value='OTROS'; if(navOth){navOth.style.display='block';navOth.value=original.naviera;} }
+    else navSel.value='';
+  }
+
+  set('pol',          original.pol);
+  set('incoterm',     original.incoterm);
+  set('tipoMov',      original.tipoMov);
+  set('mblType',      original.mblType);
+  set('facturarA',    original.facturarA);
+  set('agenteOrigen', original.agenteOrigen);
+  set('agenteDestino',original.agenteDestino);
+  set('diasLibres',   original.diasLibres);
+
+  // Shipper
+  set('shipperName',  original.shipper);
+  set('shipperDir',   original.shipperDir);
+  set('shipperEmail', original.shipperEmail);
+  set('shipperTel',   original.shipperTel);
+
+  // Consignee
+  set('consigneeName',  original.consignee);
+  set('consigneeRUC',   original.consigneeRUC);
+  set('consigneeDir',   original.consigneeDir);
+  set('consigneeEmail', original.consigneeEmail);
+  set('consigneeTel',   original.consigneeTel);
+  set('facturarA',      original.facturarA);
+
+  // Carga
+  set('mercancia',    original.mercancia);
+  set('tipoMovCarga', original.tipoMovCarga);
+  set('contenedor',   original.contenedor);
+  set('cantidad',     original.cantidad);
+  set('peso',         original.peso);
+  set('cbm',          original.cbm);
+  set('po',           original.po);
+
+  // Notes
+  set('notas', original.notas);
+
+  // Opciones
+  const chkSeg = document.getElementById('chkSeguro');
+  if(chkSeg){ chkSeg.checked = original.seguro||false; toggleOpcion('seguro'); }
+  const segV = document.getElementById('seguroValor'); if(segV) segV.value = original.seguroValor||'';
+  const segM = document.getElementById('seguroMoneda'); if(segM) segM.value = original.seguroMoneda||'USD';
+
+  const chkAc = document.getElementById('chkAcarreo');
+  if(chkAc){ chkAc.checked = original.acarreo||false; toggleOpcion('acarreo'); }
+  const tSel = document.getElementById('acarreoTransportSelect');
+  const tInp = document.getElementById('acarreoTransportista');
+  const knownT = ['ZEA CUSTOM','M&H','ALFA DYNAMIC','TRANSIMEX','SELECARGO','BLESS','TRANSPORTE BOSQUE','FULL CARGO','SOPORTE LOGISTICO','HUGO TRANSPORT'];
+  if(tSel && original.transportista){
+    if(knownT.includes(original.transportista)){ tSel.value=original.transportista; if(tInp)tInp.style.display='none'; }
+    else{ tSel.value='OTROS'; if(tInp){tInp.style.display='block';tInp.value=original.transportista;} }
+  }
+
+  const chkAd = document.getElementById('chkAduana');
+  if(chkAd){ chkAd.checked = original.aduana||false; toggleOpcion('aduana'); }
+  const adC = document.getElementById('aduanaCorredor'); if(adC) adC.value = original.corredor||'';
+
+  // Cost and venta tables
+  document.getElementById('costBody').innerHTML = '';
+  document.getElementById('ventaBody').innerHTML = '';
+  (original.costRows||[]).forEach(r => makeCostRow('costBody', r.item, r.unit, r.qty, r.cur));
+  (original.ventaRows||[]).forEach(r => makeCostRow('ventaBody', r.item, r.unit, r.qty, r.cur));
+
+  // Update UI
+  const btnG = document.getElementById('btnGenerar');
+  if(btnG) btnG.textContent = 'Generar Routing';
+  renderTopActions('form');
+  initDataLists();
+  window.scrollTo({top:0, behavior:'smooth'});
+  showBanner('Routing duplicado. Asigna un nuevo número y fecha antes de guardar.');
+}
+
+function nuevoRoutingAndGo(){
+  editingId = null;
+  newRouting();
+  const btnG=document.getElementById('btnGenerar');
+  if(btnG) btnG.textContent='Generar Routing';
+  // Switch to form tab
+  const formTab = document.querySelector('.tab');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  formTab.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-form').classList.add('active');
+  document.getElementById('pageBadge').textContent = 'Routing Order';
+  renderTopActions('form');
+}
+
+
+// ── TOGGLE OPCIONES EXTRAS ──
+
+function toggleTransportista(){
+  const sel = document.getElementById('acarreoTransportSelect');
+  const inp = document.getElementById('acarreoTransportista');
+  if(!sel || !inp) return;
+  if(sel.value === 'OTROS'){
+    inp.style.display = 'block';
+    inp.focus();
+  } else {
+    inp.style.display = 'none';
+    inp.value = '';
+  }
+}
+
+function getTransportValue(){
+  const sel = document.getElementById('acarreoTransportSelect');
+  const inp = document.getElementById('acarreoTransportista');
+  if(!sel) return '';
+  return sel.value === 'OTROS' ? (inp?.value||'') : sel.value;
+}
+
+function toggleOpcion(type){
+  const map = {
+    seguro:  {chk:'chkSeguro',  extra:'extraSeguro'},
+    acarreo: {chk:'chkAcarreo', extra:'extraAcarreo'},
+    aduana:  {chk:'chkAduana',  extra:'extraAduana'},
+  };
+  const cfg = map[type]; if(!cfg) return;
+  const chk  = document.getElementById(cfg.chk);
+  const extra = document.getElementById(cfg.extra);
+  if(extra) extra.style.display = chk?.checked ? 'block' : 'none';
+}
+
+
+
+// ── COMPANY CLIENTS DATABASE (Panama only) ──
+let COMPANY_CLIENTS = {}; // se carga del servidor con la clave
+
+// ── SHIPPER / CONSIGNEE AUTOCOMPLETE ──
+const SK_CONTACTS = 'alonso_contacts_v1';
+
+function loadContacts(){
+  try{ return JSON.parse(localStorage.getItem(SK_CONTACTS))||{shippers:{},consignees:{}}; }
+  catch{ return {shippers:{},consignees:{}}; }
+}
+function saveContacts(d){ localStorage.setItem(SK_CONTACTS, JSON.stringify(d)); }
+
+function saveContact(type, name, data){
+  if(!name || name.length < 2) return;
+  const contacts = loadContacts();
+  if(!contacts[type]) contacts[type] = {};
+  contacts[type][name.toUpperCase()] = data;
+  saveContacts(contacts);
+}
+
+function populateDatalist(listId, items){
+  const dl = document.getElementById(listId);
+  if(!dl) return;
+  dl.innerHTML = items.map(i=>`<option value="${i}">`).join('');
+}
+
+function initDataLists(){
+  const contacts = loadContacts();
+  // Merge company clients with locally saved contacts
+  const companyNames = Object.keys(COMPANY_CLIENTS);
+  const savedShippers = Object.keys(contacts.shippers||{});
+  const savedConsignees = Object.keys(contacts.consignees||{});
+  
+  // Union of all names, deduplicated
+  const allNames = [...new Set([...companyNames, ...savedShippers, ...savedConsignees])].sort();
+  
+  populateDatalist('shipperList', allNames);
+  populateDatalist('consigneeList', allNames);
+}
+
+function loadShipperData(){
+  const raw = document.getElementById('shipperName')?.value?.trim();
+  if(!raw) return;
+  const name = raw.toUpperCase();
+  const contacts = loadContacts();
+  // Priority: 1) locally saved contacts (most recent data), 2) company database
+  const data = contacts.shippers?.[name] ||
+    Object.entries(contacts.shippers||{}).find(([k])=>k.toUpperCase()===name)?.[1] ||
+    COMPANY_CLIENTS[name] ||
+    Object.entries(COMPANY_CLIENTS).find(([k])=>k.toUpperCase()===name)?.[1];
+  if(!data) return;
+  const set = (id,val) => { const el=document.getElementById(id); if(el && val!==undefined && val!=='') el.value=val; };
+  set('shipperDir',   data.dir);
+  set('shipperEmail', data.email);
+  set('shipperTel',   data.tel);
+}
+
+function loadConsigneeData(){
+  const raw = document.getElementById('consigneeName')?.value?.trim();
+  if(!raw) return;
+  const name = raw.toUpperCase();
+  const contacts = loadContacts();
+  const data = contacts.consignees?.[name] ||
+    Object.entries(contacts.consignees||{}).find(([k])=>k.toUpperCase()===name)?.[1] ||
+    COMPANY_CLIENTS[name] ||
+    Object.entries(COMPANY_CLIENTS).find(([k])=>k.toUpperCase()===name)?.[1];
+  if(!data) return;
+  const set = (id,val) => { const el=document.getElementById(id); if(el && val!==undefined && val!=='') el.value=val; };
+  set('consigneeRUC',   data.ruc);
+  set('consigneeDir',   data.dir);
+  set('consigneeEmail', data.email);
+  set('consigneeTel',   data.tel);
+}
+
+
+
+// ── DATOS TAB PASSWORD ──
+const DATOS_HASH = 'abb4dd993c6f0c46e762b8e169d8a5ab6a847b71fd154df23c3f99eec84415c4';
+
+async function hashInput(str){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+async function checkClientesPassword(tabBtn){
+  const input = prompt('Contraseña requerida para acceder a Datos:');
+  if(input === null) return;
+  const h = await hashInput(input);
+  if(h === DATOS_HASH){
+    openClientesTab(tabBtn);
+  } else {
+    showBanner('Contraseña incorrecta.','error');
+    tabBtn.classList.remove('active');
+    document.querySelector('.tab').classList.add('active');
+  }
+}
+
+function openClientesTab(tabBtn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  if(tabBtn) tabBtn.classList.add('active');
+  document.getElementById('page-clientes').classList.add('active');
+  document.getElementById('pageBadge').textContent = 'Datos';
+  renderClientes();
+}
+
+function changeClientesPassword(){
+  showBanner('Para cambiar la contraseña contacta al administrador del sistema.','error');
+}
+
+// ── CLIENT MANAGEMENT ──
+
+function getAllClients(){
+  // Merge: saved contacts override company clients
+  const contacts = loadContacts();
+  const all = {};
+  // Company base first
+  Object.entries(COMPANY_CLIENTS).forEach(([k,v]) => { all[k] = {...v, _source:'company'}; });
+  // Saved contacts override
+  Object.entries(contacts.shippers||{}).forEach(([k,v])  => { all[k.toUpperCase()] = {...v, _source:'saved'}; });
+  Object.entries(contacts.consignees||{}).forEach(([k,v]) => {
+    const key = k.toUpperCase();
+    if(!all[key]) all[key] = {...v, _source:'saved'};
+  });
+  return all;
+}
+
+function addNewClient(){
+  const name = document.getElementById('newClientName')?.value?.trim().toUpperCase();
+  if(!name){ showBanner('El nombre del cliente es obligatorio.','error'); return; }
+  const data = {
+    dir:   document.getElementById('newClientDir')?.value?.trim()||'',
+    tel:   document.getElementById('newClientTel')?.value?.trim()||'',
+    email: document.getElementById('newClientEmail')?.value?.trim()||'',
+    ruc:   document.getElementById('newClientRUC')?.value?.trim()||''
+  };
+  // Save to both shippers and consignees in contacts
+  saveContact('shippers',   name, data);
+  saveContact('consignees', name, data);
+  initDataLists();
+  clearNewClientForm();
+  renderClientes();
+  showBanner('Cliente "' + name + '" guardado correctamente.');
+}
+
+function clearNewClientForm(){
+  ['newClientName','newClientDir','newClientTel','newClientEmail','newClientRUC'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+}
+
+function deleteClient(name){
+  if(!confirm('¿Eliminar el cliente "' + name + '" de los contactos guardados?')) return;
+  const contacts = loadContacts();
+  delete contacts.shippers?.[name];
+  delete contacts.consignees?.[name];
+  saveContacts(contacts);
+  initDataLists();
+  renderClientes();
+  showBanner('Cliente eliminado.');
+}
+
+function editClientInline(name){
+  const all = getAllClients();
+  const data = all[name]||{};
+  // Fill new client form with existing data for editing
+  document.getElementById('newClientName').value  = name;
+  document.getElementById('newClientDir').value   = data.dir||'';
+  document.getElementById('newClientTel').value   = data.tel||'';
+  document.getElementById('newClientEmail').value = data.email||'';
+  document.getElementById('newClientRUC').value   = data.ruc||'';
+  document.getElementById('newClientName').focus();
+  window.scrollTo({top:0, behavior:'smooth'});
+  showBanner('Edita los datos y presiona Guardar Cliente para actualizar.');
+}
+
+function renderClientes(){
+  const q      = (document.getElementById('clientSearch')?.value||'').toLowerCase();
+  const source = document.getElementById('clientSource')?.value||'';
+  const all    = getAllClients();
+  const contacts = loadContacts();
+  const savedNames = new Set([
+    ...Object.keys(contacts.shippers||{}).map(k=>k.toUpperCase()),
+    ...Object.keys(contacts.consignees||{}).map(k=>k.toUpperCase())
+  ]);
+
+  let entries = Object.entries(all).sort((a,b)=>a[0].localeCompare(b[0]));
+
+  if(q) entries = entries.filter(([k,v])=>
+    k.toLowerCase().includes(q) ||
+    (v.dir||'').toLowerCase().includes(q) ||
+    (v.email||'').toLowerCase().includes(q) ||
+    (v.tel||'').toLowerCase().includes(q)
+  );
+  if(source==='saved')   entries = entries.filter(([k])=>savedNames.has(k));
+  if(source==='company') entries = entries.filter(([k])=>!savedNames.has(k));
+
+  const total = Object.keys(all).length;
+  const countEl = document.getElementById('clienteCount');
+  if(countEl) countEl.textContent = total + ' clientes · ' + entries.length + ' mostrando';
+
+  const container = document.getElementById('clientesTableContainer');
+  if(!container) return;
+
+  if(!entries.length){
+    container.innerHTML='<div class="empty-state"><strong>Sin resultados</strong>No hay clientes que coincidan.</div>';
+    return;
+  }
+
+  container.innerHTML = `<table class="mini-table">
+    <thead><tr>
+      <th>Nombre / Empresa</th>
+      <th>Dirección</th>
+      <th>Teléfono</th>
+      <th>Correo</th>
+      <th>RUC</th>
+      <th style="text-align:center">Fuente</th>
+      <th></th>
+    </tr></thead>
+    <tbody>${entries.map(([name,d])=>{
+      const isSaved = savedNames.has(name);
+      return `<tr>
+        <td style="font-weight:600;font-size:12.5px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${name}</td>
+        <td style="font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-mid);">${d.dir||'—'}</td>
+        <td style="font-size:12px;white-space:nowrap;">${d.tel||'—'}</td>
+        <td style="font-size:12px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${d.email||'—'}</td>
+        <td style="font-size:12px;">${d.ruc||'—'}</td>
+        <td style="text-align:center;"><span class="badge ${isSaved?'pos':'blue'}">${isSaved?'Guardado':'Empresa'}</span></td>
+        <td style="white-space:nowrap;">
+          <button class="del-rec" onclick="editClientInline('${name.replace(/'/g,"\\'")}')" title="Editar" style="color:var(--navy);margin-right:4px;font-size:13px;">✎</button>
+          ${isSaved ? `<button class="del-rec" onclick="deleteClient('${name.replace(/'/g,"\\'")}')" title="Eliminar">×</button>` : ''}
+        </td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+function exportClientesExcel(){
+  const all = getAllClients();
+  const headers = ['Nombre','Dirección','Teléfono','Correo','RUC'];
+  const rows = Object.entries(all).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>[k,v.dir||'',v.tel||'',v.email||'',v.ruc||'']);
+  const BOM = '\uFEFF';
+  const escape = v => { const s=String(v); return (s.includes(',')||s.includes('"'))?'"'+s.replace(/"/g,'""')+'"':s; };
+  const csv = BOM + [headers,...rows].map(r=>r.map(escape).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  a.download = 'Clientes_Alonso_' + new Date().toISOString().slice(0,10) + '.csv';
+  a.click();
+}
+
+// ── TOGGLE OTHER FIELD ──
+function toggleOther(selectId, inputId){
+  const sel = document.getElementById(selectId);
+  const inp = document.getElementById(inputId);
+  if(!sel || !inp) return;
+  if(sel.value === 'OTROS'){
+    inp.style.display = 'block';
+    inp.focus();
+  } else {
+    inp.style.display = 'none';
+    inp.value = '';
+  }
+}
+
+function getPodValue(){
+  const sel = document.getElementById('podSelect');
+  const oth = document.getElementById('podOther');
+  if(!sel) return '';
+  return sel.value === 'OTROS' ? (oth?.value||'') : sel.value;
+}
+
+function getNavieraValue(){
+  const sel = document.getElementById('navieraSelect');
+  const oth = document.getElementById('navieraOther');
+  if(!sel) return '';
+  return sel.value === 'OTROS' ? (oth?.value||'') : sel.value;
+}
+
+function syncTipoOp(val){
+  // keep hidden type-opts in sync (used by collectRecord)
+  document.querySelectorAll('.type-opt').forEach(b=>{
+    b.classList.toggle('on', b.textContent===val);
+  });
+}
+
+// ── NAVIERA CHARGES DATA (2026 - UPDATED) ──
+let NAVIERA_CHARGES = {}; // se carga del servidor con la clave
+
+function autoFillNavieraCharges() {
+  // Only for IMPORTACION or TRIANGULACION (both involve arrival charges)
+  const tipo = document.getElementById('tipoOperacion')?.value || '';
+  if (tipo && tipo !== 'IMPORTACION' && tipo !== 'IMPORTACIÓN' && tipo !== 'TRIANGULACION') return;
+
+  const navSel = document.getElementById('navieraSelect');
+  const navOth = document.getElementById('navieraOther');
+  const navVal = (navSel?.value === 'OTROS' ? navOth?.value : navSel?.value) || '';
+  if (!navVal || navVal === 'OTROS') return;
+
+  // Match naviera key
+  const navKey = Object.keys(NAVIERA_CHARGES).find(k =>
+    navVal.toUpperCase() === k.toUpperCase() ||
+    navVal.toUpperCase().includes(k.toUpperCase()) ||
+    k.toUpperCase().includes(navVal.toUpperCase())
+  );
+  if (!navKey) return;
+
+  const navData = NAVIERA_CHARGES[navKey];
+
+  // Check if this naviera has port-specific rates or universal (ALL)
+  const hasALL = navData['ALL'] !== undefined;
+  const podVal = getPodValue();
+
+  let charges = null;
+
+  if (hasALL) {
+    // Universal rates - no POD needed
+    charges = navData['ALL'];
+  } else {
+    // Port-specific - require POD
+    if (!podVal) {
+      showBanner('Selecciona el POD primero. ' + navKey + ' tiene tarifas distintas por puerto: ' + Object.keys(navData).join(', '), 'error');
+      navSel.value = '';
+      return;
+    }
+    charges = navData[podVal];
+    if (!charges) {
+      // Try partial match
+      const matchedPod = Object.keys(navData).find(p => podVal.includes(p) || p.includes(podVal));
+      charges = matchedPod ? navData[matchedPod] : null;
+    }
+    if (!charges) {
+      showBanner(navKey + ' no tiene tarifas registradas para ' + podVal + '. Puertos disponibles: ' + Object.keys(navData).join(', '), 'error');
+      return;
+    }
+  }
+
+  // Ask before overwriting
+  if (document.getElementById('costBody').children.length > 0) {
+    if (!confirm('Cargar gastos de ' + navKey + (hasALL ? '' : ' – ' + podVal) + '?\nEsto reemplazará los ítems actuales.')) return;
+  }
+
+  document.getElementById('costBody').innerHTML = '';
+  charges.forEach(c => makeCostRow('costBody', c.item, c.unit, c.qty, 'USD'));
+  showBanner('Gastos de ' + navKey + (hasALL ? '' : ' (' + podVal + ')') + ' cargados: ' + charges.length + ' ítems.');
+}
+// ══ COTIZACIÓN MODULE ══
+const SK_COT = 'alonso_cotizaciones_v1';
+
+function loadCotizaciones(){ try{return JSON.parse(localStorage.getItem(SK_COT))||[];}catch{return[];} }
+function saveCotizaciones(d){ localStorage.setItem(SK_COT,JSON.stringify(d)); }
+
+function initCotizacion(){
+  // Set today's date
+  const d = document.getElementById('qtFecha');
+  if(d && !d.value) d.value = new Date().toISOString().slice(0,10);
+  // Populate client datalist
+  const dl = document.getElementById('qtClienteList');
+  if(dl){
+    const all = getAllClients();
+    dl.innerHTML = Object.keys(all).map(k=>`<option value="${k}">`).join('');
+  }
+  // POD toggle
+  const podSel = document.getElementById('qtPOD');
+  if(podSel) podSel.onchange = ()=>{
+    const oth = document.getElementById('qtPODOther');
+    oth.style.display = podSel.value==='OTROS' ? 'block' : 'none';
+  };
+  // Init empty row if table empty
+  if(!document.getElementById('qtItemsBody').children.length) addQtItem('','','1','P/EMB','','');
+}
+
+function loadQtCliente(){
+  const raw = document.getElementById('qtCliente')?.value?.trim();
+  if(!raw) return;
+  const name = raw.toUpperCase();
+  const all = getAllClients();
+  const data = all[name] || Object.entries(all).find(([k])=>k.toUpperCase()===name)?.[1];
+  // Auto-fill consignee if empty
+  const cons = document.getElementById('qtConsignee');
+  if(data && cons && !cons.value) cons.value = name;
+}
+
+function loadSalesSupport(){
+  // Nothing to auto-fill, just used in print
+}
+
+function addQtItem(carrier='', desc='', qty='1', base='P/EMB', tarif='', min='', total=''){
+  const tbody = document.getElementById('qtItemsBody');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="text" class="item-input" value="${carrier}" placeholder="MAERSK" oninput="recalcQt()"></td>
+    <td><input type="text" class="item-input" value="${desc}" placeholder="FLETE MARITIMO ALL IN" oninput="recalcQt()"></td>
+    <td><input type="number" class="fixed-input" value="${qty}" style="text-align:right" min="0" step="1" oninput="recalcQt()"></td>
+    <td><input type="text" class="item-input" value="${base}" placeholder="P/EMB"></td>
+    <td><input type="number" class="fixed-input" value="${tarif}" style="text-align:right" step="0.01" min="0" oninput="recalcQt()" placeholder="0.00"></td>
+    <td><input type="text" class="item-input" value="${min}" placeholder=""></td>
+    <td class="total-cell">${total||'$0.00'}</td>
+    <td><button class="del-btn" onclick="this.closest('tr').remove();recalcQt()">×</button></td>`;
+  tbody.appendChild(tr);
+  recalcQt();
+}
+
+function recalcQt(){
+  let total = 0;
+  document.querySelectorAll('#qtItemsBody tr').forEach(tr=>{
+    const ins = tr.querySelectorAll('input[type=number]');
+    if(ins.length>=2){
+      const t = (parseFloat(ins[0].value)||0)*(parseFloat(ins[1].value)||0);
+      total += t;
+      tr.querySelector('.total-cell').textContent = FMT2(t);
+    }
+  });
+  const el = document.getElementById('qtTotal');
+  if(el) el.textContent = FMT2(total);
+}
+
+function getQtRows(){
+  const rows=[];
+  document.querySelectorAll('#qtItemsBody tr').forEach(tr=>{
+    const inps = tr.querySelectorAll('input');
+    if(inps.length>=5) rows.push({
+      carrier: inps[0].value, desc: inps[1].value,
+      qty: inps[2].value, base: inps[3].value,
+      tarif: inps[4].value, min: inps[5]?.value||''
+    });
+  });
+  return rows;
+}
+
+function getPodQt(){
+  const s = document.getElementById('qtPOD');
+  const o = document.getElementById('qtPODOther');
+  return s?.value==='OTROS' ? (o?.value||'') : (s?.value||'');
+}
+
+function collectCotizacion(){
+  const ssVal = document.getElementById('qtSalesSupport')?.value||'';
+  const [ssName, ssEmail] = ssVal.includes('|') ? ssVal.split('|') : [ssVal,''];
+  return {
+    id:        Date.now(),
+    num:       document.getElementById('qtNum')?.value||'',
+    fecha:     document.getElementById('qtFecha')?.value||'',
+    cliente:   document.getElementById('qtCliente')?.value||'',
+    contacto:  document.getElementById('qtContacto')?.value||'',
+    incoterm:  document.getElementById('qtIncoterm')?.value||'',
+    tipoServ:  document.getElementById('qtTipoServ')?.value||'',
+    type:      document.getElementById('qtType')?.value||'',
+    origen:    document.getElementById('qtOrigen')?.value||'',
+    shipper:   document.getElementById('qtShipper')?.value||'',
+    consignee: document.getElementById('qtConsignee')?.value||'',
+    producto:  document.getElementById('qtProducto')?.value||'',
+    comercial: document.getElementById('qtComercial')?.value||'',
+    recolecta: document.getElementById('qtRecolecta')?.value||'',
+    pol:       document.getElementById('qtPOL')?.value||'',
+    pod:       getPodQt(),
+    carrier:   document.getElementById('qtCarrier')?.value||'',
+    tt:        document.getElementById('qtTT')?.value||'',
+    retencion: document.getElementById('qtRetencion')?.value||'',
+    almacenaje:document.getElementById('qtAlmacenaje')?.value||'',
+    po:        document.getElementById('qtPO')?.value||'',
+    ruta:      document.getElementById('qtRuta')?.value||'',
+    salidas:   document.getElementById('qtSalidas')?.value||'',
+    ssName, ssEmail,
+    notasPrinc:document.getElementById('qtNotasPrinc')?.value||'',
+    notas:     document.getElementById('qtNotas')?.value||'',
+    items:     getQtRows(),
+    total:     document.getElementById('qtTotal')?.textContent||'$0.00'
+  };
+}
+
+function saveCotizacion(){
+  const q = collectCotizacion();
+  if(!q.num){ showBanner('Ingresa el número de cotización.','error'); return; }
+  if(!q.cliente){ showBanner('Ingresa el nombre del cliente.','error'); return; }
+  const data = loadCotizaciones();
+  const idx = data.findIndex(c=>c.num===q.num);
+  if(idx>=0) data[idx]=q; else data.push(q);
+  saveCotizaciones(data);
+  showBanner('Cotización ' + q.num + ' guardada correctamente.');
+}
+
+function clearCotizacion(){
+  if(!confirm('¿Limpiar el formulario de cotización?')) return;
+  document.querySelectorAll('#page-cotizacion input,#page-cotizacion select,#page-cotizacion textarea').forEach(el=>{
+    if(el.tagName==='SELECT') el.selectedIndex=0;
+    else el.value='';
+  });
+  document.getElementById('qtItemsBody').innerHTML='';
+  document.getElementById('qtTotal').textContent='$0.00';
+  document.getElementById('qtFecha').value = new Date().toISOString().slice(0,10);
+  addQtItem('','','1','P/EMB','','');
+}
+
+function printCotizacion(){
+  const q = collectCotizacion();
+  if(!q.num){ showBanner('Ingresa el número de cotización.','error'); return; }
+
+  // Compute items HTML
+  let itemsHtml = '';
+  let grandTotal = 0;
+  (q.items||[]).forEach(it=>{
+    const t = (parseFloat(it.qty)||0)*(parseFloat(it.tarif)||0);
+    grandTotal += t;
+    itemsHtml += `
+      <tr>
+        <td style="font-size:8pt;font-weight:700;padding:3px 6px;">${it.carrier}</td>
+        <td style="font-size:8pt;padding:3px 6px;">${it.desc}</td>
+        <td style="font-size:8pt;text-align:right;padding:3px 6px;">${it.qty}</td>
+        <td style="font-size:8pt;padding:3px 6px;">${it.base}</td>
+        <td style="font-size:8pt;text-align:right;padding:3px 6px;">$ ${parseFloat(it.tarif||0).toFixed(2)}</td>
+        <td style="font-size:8pt;padding:3px 6px;">${it.min}</td>
+        <td style="font-size:8pt;text-align:right;font-weight:700;padding:3px 6px;">$ ${t.toFixed(2)}</td>
+      </tr>`;
+    if(q.salidas){
+      itemsHtml += `<tr><td colspan="7" style="text-align:center;font-size:8pt;color:#444;padding:6px;">
+        PRÓXIMA SALIDA: ${q.salidas}<br>TIEMPO DE TRÁNSITO: ${q.tt}
+      </td></tr>`;
+    }
+  });
+
+  const notas = (q.notas||'').split('\n').filter(Boolean);
+
+  const printHTML = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    @page{size:letter portrait;margin:12mm 14mm;}
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    body{font-family:'DM Sans',sans-serif;font-size:9pt;color:#111;background:#fff;}
+    .header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0d2e5e;padding-bottom:6mm;margin-bottom:5mm;}
+    .qt-label{font-size:9pt;font-weight:700;color:#0d2e5e;text-align:right;}
+    .qt-date{font-size:9pt;color:#555;text-align:right;margin-top:2px;}
+    .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-bottom:5mm;}
+    .info-left p{margin-bottom:3px;font-size:8.5pt;}
+    .info-left strong{font-weight:600;}
+    .route-box{border:1.5px solid #0d2e5e;border-radius:4px;padding:4mm;}
+    .route-row{display:flex;align-items:center;justify-content:space-between;}
+    .route-port{font-size:8pt;font-weight:700;color:#0d2e5e;}
+    .route-label{font-size:7pt;color:#888;margin-bottom:2px;}
+    .route-sep{font-size:16pt;color:#0d2e5e;margin:0 8px;}
+    .route-detail p{font-size:8pt;margin-bottom:2px;}
+    table{width:100%;border-collapse:collapse;margin-bottom:5mm;}
+    thead th{background:#0d2e5e;color:#fff;font-size:8pt;font-weight:700;padding:5px 6px;text-align:left;-webkit-print-color-adjust:exact;}
+    thead th.r{text-align:right;}
+    tbody tr:nth-child(even){background:#f5f7fa;}
+    tbody td{font-size:8.5pt;padding:4px 6px;border-bottom:0.5px solid #eee;}
+    .tfoot-total{background:#0d2e5e;color:#fff;-webkit-print-color-adjust:exact;}
+    .tfoot-total td{padding:6px 6px;font-size:10pt;font-weight:700;}
+    .notes-box{border:1.5px solid #0d2e5e;padding:3mm 4mm;margin-bottom:5mm;}
+    .notes-box .title{font-size:8.5pt;font-weight:700;margin-bottom:3px;}
+    .notes-highlight{background:#ffe066;padding:2px 4px;font-size:8pt;font-weight:600;margin-bottom:2px;display:inline-block;width:100%;}
+    .notes-line{font-size:7.5pt;color:#333;margin-bottom:2px;}
+    .footer-sig{text-align:center;margin-top:5mm;padding-top:4mm;border-top:1px solid #ccc;}
+    .footer-sig .name{font-size:9.5pt;font-weight:700;}
+    .footer-sig .role{font-size:8pt;color:#0d2e5e;font-weight:600;margin:1px 0;}
+    .footer-sig .contact{font-size:8pt;color:#555;}
+    .footer-addr{text-align:center;margin-top:4mm;font-size:7.5pt;color:#777;border-top:1px solid #eee;padding-top:3mm;}
+    img{max-height:36px;width:auto;}
+  </style></head><body>
+
+  <!-- HEADER -->
+  <div class="header">
+    <img src="logo.png" alt="Alonso Forwarding">
+    <div>
+      <div class="qt-label">COTIZACIÓN #${q.num}</div>
+      <div class="qt-date">${new Date(q.fecha+'T12:00:00').toLocaleDateString('es-PA',{day:'2-digit',month:'short',year:'numeric'})}</div>
+    </div>
+  </div>
+
+  <!-- INFO GRID -->
+  <div class="info-grid">
+    <div class="info-left">
+      <p><strong>Cliente:</strong> ${q.cliente}</p>
+      <p><strong>Contacto:</strong> ${q.contacto}</p>
+      <p><strong>Incoterm:</strong> ${q.incoterm}</p>
+      <p><strong>Tipo de Servicio:</strong> ${q.tipoServ}</p>
+      <p><strong>Origen:</strong> ${q.origen}</p>
+      <p><strong>Shipper:</strong> ${q.shipper}</p>
+      <p><strong>Consignee:</strong> ${q.consignee}</p>
+      <p><strong>Descripción del producto:</strong> ${q.producto}</p>
+      <p><strong>Comercial:</strong> ${q.comercial}</p>
+      <p><strong>Lugar de recolecta:</strong> ${q.recolecta}</p>
+    </div>
+    <div class="route-box">
+      <div class="route-row" style="margin-bottom:5px;">
+        <div><div class="route-label">POL / AOL</div><div class="route-port">${q.pol}</div></div>
+        <div class="route-sep">⟶</div>
+        <div><div class="route-label">POD / AOD</div><div class="route-port">${q.pod}</div></div>
+      </div>
+      <div class="route-detail">
+        <p><strong>Type:</strong> ${q.type}</p>
+        <p><strong>TT:</strong> ${q.tt}</p>
+        <p><strong>Carrier:</strong> ${q.carrier}</p>
+        ${q.retencion?`<p><strong>Retención destino:</strong> ${q.retencion}</p>`:''}
+        ${q.almacenaje?`<p><strong>Almacenaje en puerto destino:</strong> ${q.almacenaje}</p>`:''}
+        ${q.po?`<p><strong>P.O.:</strong> ${q.po}</p>`:''}
+        ${q.ruta?`<p><strong>Ruta:</strong> ${q.ruta}</p>`:''}
+      </div>
+    </div>
+  </div>
+
+  <!-- ITEMS TABLE -->
+  <table>
+    <thead><tr>
+      <th style="width:22%">CONCEPTO</th>
+      <th style="width:25%">DESCRIPCIÓN</th>
+      <th class="r" style="width:9%">CANTIDAD</th>
+      <th style="width:9%">BASE</th>
+      <th class="r" style="width:13%">TARIF VENTA</th>
+      <th style="width:8%">MIN</th>
+      <th class="r" style="width:10%">TOTAL</th>
+    </tr></thead>
+    <tbody>${itemsHtml}</tbody>
+    <tfoot>
+      <tr class="tfoot-total">
+        <td colspan="5">TOTAL:</td>
+        <td colspan="2" style="text-align:right;">$ ${grandTotal.toFixed(2)}</td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <!-- NOTES -->
+  <div class="notes-box">
+    <div class="title">NOTAS: ${q.notasPrinc}</div>
+    ${notas.map(n=>`<div class="${n.toUpperCase().includes('DESEA')||n.toUpperCase().includes('VALIDO')?'notes-highlight':'notes-line'}">${n}</div>`).join('')}
+    <div class="notes-line" style="margin-top:3px;">** Tarifa puede sufrir variaciones sin previo aviso.</div>
+    <div class="notes-line">** TARIFA SUJETA A SOBREPESO.</div>
+    <div class="notes-line">** Sujeto a disponibilidad de espacio y equipo.</div>
+    <div class="notes-line">** <strong>INCLUYE:</strong> Flete marítimo, fuel, doc, security.</div>
+    <div class="notes-line">** <strong>NO INCLUYE:</strong> trámites de aduanas origen ni destino, descargas, cargue, permisos especiales, othc, doc origen, manejos origen, gastos de puertos origen, recolectas, entrega.</div>
+    <div class="notes-line">** Tarifa para carga seca en general, no peligrosa.</div>
+    <div class="notes-line">** El tiempo de tránsito es estimado y puede variar durante las conexiones involucradas en la ruta.</div>
+  </div>
+
+  <!-- SIGNATURE -->
+  ${q.ssName ? `<div class="footer-sig">
+    <div class="name">${q.ssName}</div>
+    <div class="role">Sales Support / Asistente de ventas</div>
+    <div class="contact">Tel: +507 309-2451/52</div>
+    ${q.ssEmail?`<div class="contact">${q.ssEmail}</div>`:''}
+  </div>` : ''}
+
+  <!-- ADDRESS -->
+  <div class="footer-addr">
+    Calle 50 · Edificio P.H. Tower Financial Center · Piso 26 · Oficina E · Panamá · PANAMÁ<br>
+    <a href="http://www.grupo-alonso.com" style="color:#0d2e5e;">www.grupo-alonso.com</a> &nbsp; Tel. 309.2451
+  </div>
+
+  </body></html>`;
+
+  const orig = document.title;
+  document.title = 'COTIZACION ' + q.num + ' - ' + q.cliente;
+  const w = window.open('','_blank');
+  w.document.write(printHTML);
+  w.document.close();
+  w.onload = ()=>{ w.print(); };
+  document.title = orig;
+}
+
+// ── INIT ── (se ejecuta después de entrar, ver plataforma)
+window.__appInit = function(){ initDataLists(); renderTopActions('form'); };
+</script>
+<script>
+// ── IMPORTAR "PLANTILLA DE COTIZACIONES" (Excel: una hoja por cotización) ──
+// Funciona en el navegador (XLSX de SheetJS) y en node para pruebas.
+function parsearPlantilla(wb, XL){
+  XL = XL || (typeof XLSX!=='undefined' ? XLSX : null);
+  const txt = v => v===undefined||v===null ? '' : String(v).replace(/\s+/g,' ').trim();
+  const num = v => { if(typeof v==='number') return v; const s = String(v??'').replace(/[^\d.,-]/g,'').replace(/,/g,''); if(!s) return null; const n = parseFloat(s); return isNaN(n)?null:n; };
+  const fecha = v => {
+    if(typeof v==='number' && v>30000 && v<60000){ const d = new Date(Date.UTC(1899,11,30) + Math.floor(v)*864e5); return d.toISOString().slice(0,10); }
+    if(v instanceof Date) return v.toISOString().slice(0,10);
+    const m = String(v||'').match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})/);
+    if(m){ let y=+m[3]; if(y<100) y+=2000; const d=new Date(Date.UTC(y,+m[2]-1,+m[1])); return isNaN(d)?'':d.toISOString().slice(0,10); }
+    return '';
+  };
+  const _fecha = fecha, fechaOk = v => { const f = _fecha(v); const y = +f.slice(0,4); return y>=2018 && y<=new Date().getFullYear()+1 ? f : ''; };
+  const COLS = 'ABCDEFGHIJ';
+  const out = [], vistos = {};
+  wb.SheetNames.forEach(nombre => {
+    const ws = wb.Sheets[nombre]; if(!ws || !ws['!ref']) return;
+    const rg = XL.utils.decode_range(ws['!ref']);
+    const rows = {};
+    for(let r=rg.s.r; r<=Math.min(rg.e.r,200); r++) for(let c=0; c<COLS.length; c++){
+      const cell = ws[COLS[c]+(r+1)]; if(!cell || cell.v===undefined || cell.v==='') continue;
+      (rows[r+1] = rows[r+1] || {})[COLS[c]] = cell.v;
+    }
+    const rk = Object.keys(rows).map(Number).sort((a,b)=>a-b);
+    const find = (rx, cols=COLS, last=false) => {
+      for(const r of (last ? [...rk].reverse() : rk)) for(const c of cols){ const v = rows[r][c]; if(typeof v==='string' && rx.test(v.trim())) return [r,c,v]; }
+      return null;
+    };
+    const lab = rx => {
+      const f = find(rx); if(!f) return '';
+      const [r,c,v] = f, resto = v.trim().replace(rx,'').replace(/^[\s:]+|[\s:]+$/g,'');
+      if(resto) return txt(resto);
+      const n1 = String.fromCharCode(c.charCodeAt(0)+1), n2 = String.fromCharCode(c.charCodeAt(0)+2);
+      for(const cc of [n1,n2]){ const x = rows[r][cc]; if(x!==undefined && x!=='') return typeof x==='number' ? x : txt(x); }
+      return '';
+    };
+    let base = 'XL-' + txt(nombre), num_ = base, k = 2; while(vistos[num_]) num_ = base + ' (' + (k++) + ')'; vistos[num_] = 1;
+    const q = {num: num_, hoja: nombre, origenDato: 'excel', estado: 'HISTORICO'};
+    q.fecha = fechaOk(lab(/^fecha\s*:?/i));
+    q.cliente = txt(lab(/^cliente\s*:?/i)); q.contacto = txt(lab(/^contacto\s*:?/i));
+    q.incoterm = txt(lab(/^incoterm\s*:?/i)); q.tipoServ = txt(lab(/^tipo de servicio\s*:?/i));
+    q.origen = txt(lab(/^origen\s*:/i)); q.shipper = txt(lab(/^shipper\s*:?/i)); q.consignee = txt(lab(/^consignee\s*:?/i));
+    q.producto = txt(lab(/^descripci[oó]n del producto\s*:?/i));
+    q.type = txt(lab(/^type\s*:?/i)); q.carrier = txt(lab(/^(naviera|carrier|aerol[ií]nea)\s*:?/i)); q.tt = txt(lab(/^tt\s*:?/i));
+    const od = find(/^origen$/i);
+    if(od){ q.pol = txt((rows[od[0]+1]||{})[od[1]]); const dd = find(/^destino$/i); q.pod = dd ? txt((rows[dd[0]+1]||{})[dd[1]]) : ''; }
+    else { q.pol = txt(lab(/^(pol|aol)\s*:?/i)); q.pod = txt(lab(/^(pod|aod)\s*:?/i)); }
+    const hd = find(/^concepto/i), tot = find(/^total\s*:?$/i, 'EFG', true);
+    const items = [];
+    if(hd){
+      const fin = tot && tot[0]>hd[0] ? tot[0] : hd[0]+40;
+      for(let r=hd[0]+1; r<fin; r++){
+        const rw = rows[r]||{}, con = txt(rw.A), tar = num(rw.F), t = num(rw.H);
+        if(con && (tar || t)) items.push({carrier: con, desc: txt(rw.B), qty: rw.D!==undefined && rw.D!=='' ? String(rw.D) : '1', base: txt(rw.E), tarif: +(tar!==null ? tar : t).toFixed(2), tc: false});
+      }
+    }
+    let total = null;
+    if(tot){ const rw = rows[tot[0]]; for(const cc of 'FGHIJ'){ if(cc>tot[1] && num(rw[cc])!==null){ total = num(rw[cc]); break; } } }
+    if(!total && items.length) total = +items.reduce((s,i)=>s + i.tarif*(num(i.qty)||1), 0).toFixed(2);
+    q.items = items; q.totalNum = total; q.total = total ? '$' + total.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2}) : '';
+    const nt = find(/^notas?\s*:?/i), notas = [];
+    if(nt) for(let r=nt[0]+1; r<nt[0]+25; r++){ const v = txt((rows[r]||{}).A); if(v && !/^(calle 50|www\.)/i.test(v)) notas.push(v); }
+    q.notas = notas.join('\n');
+    if(q.cliente || q.items.length) out.push(q);
+  });
+  return out;
+}
+if(typeof module!=='undefined') module.exports = {parsearPlantilla};
+
+// ══════════════════════════════════════════════════════════════════
+// PLATAFORMA: login, datos compartidos en Google Sheets, cotizador
+// conectado a las tarifas de los agentes y paso a Routing.
+// ══════════════════════════════════════════════════════════════════
+const LOGO_URL = new URL('logo.png', location.href).href;
+let TOK = (()=>{ try{ return JSON.parse(localStorage.getItem('ta_tok')); }catch{ return null; } })();
+let USUARIO = null;
+const SNAP = {routings:{}, cotizaciones:{}, contactos:{}};
+const SK_PEND = 'alonso_pendientes_v1';
+
+async function api(fn, ...args){
+  const r = await fetch(window.API_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args})});
+  const j = await r.json();
+  if(!j.ok) throw new Error(j.e);
+  return j.r;
+}
+function esSesion(e){ return /SESION/.test(e && e.message || ''); }
+
+// ── LOGIN ──
+async function entrarPlataforma(ev){
+  ev.preventDefault();
+  const b = document.getElementById('loginBtn'), err = document.getElementById('loginError');
+  b.disabled = true; b.textContent = 'Entrando…'; err.textContent = '';
+  try{
+    TOK = await api('entrar', document.getElementById('loginClave').value);
+    localStorage.setItem('ta_tok', JSON.stringify(TOK));
+    document.getElementById('loginClave').value = '';
+    await arrancarPlataforma();
+  }catch(e){
+    err.textContent = String(e.message||e).replace(/^\w*Error: /,'');
+  }finally{ b.disabled = false; b.textContent = 'Entrar'; }
+}
+function mostrarLogin(msg){
+  const o = document.getElementById('loginOverlay');
+  o.classList.add('visible'); o.classList.remove('cargando');
+  document.getElementById('loginError').textContent = msg||'';
+  setTimeout(()=>document.getElementById('loginClave').focus(), 50);
+}
+function salir(){
+  localStorage.removeItem('ta_tok'); TOK = null;
+  document.getElementById('tarifasFrame').removeAttribute('src');
+  mostrarLogin();
+}
+
+// ── CARGA INICIAL ──
+let iniciada = false;
+async function arrancarPlataforma(){
+  const o = document.getElementById('loginOverlay');
+  if(!TOK){ mostrarLogin(); return; }
+  o.classList.add('visible','cargando');
+  try{
+    const d = await api('cargar', TOK);
+    USUARIO = d.usuario;
+    COMPANY_CLIENTS = d.empresa || {};
+    NAVIERA_CHARGES = d.cargos || {};
+    localStorage.setItem(SK, JSON.stringify(d.routings||[]));
+    localStorage.setItem(SK_COT, JSON.stringify(d.cotizaciones||[]));
+    localStorage.setItem(SK_CONTACTS, JSON.stringify(d.contactos||{shippers:{},consignees:{}}));
+    SNAP.routings = mapa('routings', d.routings||[]);
+    SNAP.cotizaciones = mapa('cotizaciones', d.cotizaciones||[]);
+    SNAP.contactos = mapa('contactos', d.contactos||{});
+    o.classList.remove('visible','cargando');
+    document.getElementById('usuarioNombre').textContent = USUARIO.nombre;
+    if(!iniciada){ iniciada = true; window.__appInit(); initCotizacion(); }
+    else { initDataLists(); }
+    nuevaCotizacion(true);
+    renderCotizaciones();
+    enviarPendientes();
+  }catch(e){
+    if(esSesion(e)){ localStorage.removeItem('ta_tok'); TOK=null; mostrarLogin('Tu sesión venció. Entra de nuevo.'); return; }
+    o.classList.remove('cargando');
+    o.classList.add('visible');
+    document.getElementById('loginError').textContent = 'No se pudieron cargar los datos: ' + (e.message||e) + '. Revisa tu conexión y vuelve a entrar.';
+  }
+}
+
+// ── SINCRONIZACION CON GOOGLE SHEETS ──
+function mapa(col, d){
+  const m = {};
+  if(col==='contactos'){
+    ['shippers','consignees'].forEach(t => Object.entries((d||{})[t]||{}).forEach(([k,v]) => { m[t+'|'+k] = v; }));
+  } else {
+    (d||[]).forEach(r => { const id = col==='cotizaciones' ? (r.num||r.id) : r.id; if(id!==undefined && id!=='') m[String(id)] = r; });
+  }
+  return m;
+}
+function sincronizar(col, d){
+  const nuevo = mapa(col, d), viejo = SNAP[col], put = [], del = [];
+  Object.entries(nuevo).forEach(([id,v]) => { if(JSON.stringify(v) !== JSON.stringify(viejo[id])) put.push({id, data:v}); });
+  Object.keys(viejo).forEach(id => { if(!(id in nuevo)) del.push(id); });
+  SNAP[col] = JSON.parse(JSON.stringify(nuevo));
+  if(!put.length && !del.length) return;
+  const pend = leerPend(); pend.push({col, put, del}); guardarPend(pend);
+  enviarPendientes();
+}
+function leerPend(){ try{ return JSON.parse(localStorage.getItem(SK_PEND))||[]; }catch{ return []; } }
+function guardarPend(p){ localStorage.setItem(SK_PEND, JSON.stringify(p)); pintarNube(); }
+let enviando = false;
+async function enviarPendientes(){
+  if(enviando || !TOK) return;
+  enviando = true;
+  try{
+    let p = leerPend();
+    while(p.length){
+      const op = p[0];
+      await api('guardar', TOK, op.col, op.put, op.del);
+      p = leerPend(); p.shift(); guardarPend(p);
+    }
+  }catch(e){
+    if(esSesion(e)){ mostrarLogin('Tu sesión venció. Entra de nuevo; los cambios pendientes se guardarán.'); }
+    else { showBanner('No se pudo guardar en la nube. Se reintentará: ' + (e.message||e), 'error'); setTimeout(enviarPendientes, 20000); }
+  }finally{ enviando = false; pintarNube(); }
+}
+function pintarNube(){
+  const el = document.getElementById('estadoNube'); if(!el) return;
+  const n = leerPend().length;
+  el.textContent = n ? 'Guardando…' : 'Guardado en la nube';
+  el.className = n ? 'nube pend' : 'nube';
+}
+window.addEventListener('online', enviarPendientes);
+
+// Reemplazan el guardado local del HTML original: ahora también sube a Google Sheets.
+saveRoutings = function(d){ localStorage.setItem(SK, JSON.stringify(d)); sincronizar('routings', d); };
+saveCotizaciones = function(d){ localStorage.setItem(SK_COT, JSON.stringify(d)); sincronizar('cotizaciones', d); };
+saveContacts = function(d){ localStorage.setItem(SK_CONTACTS, JSON.stringify(d)); sincronizar('contactos', d); };
+clearAll = function(){
+  if(!confirm('¿Eliminar TODOS los registros de la bitácora?')) return;
+  saveRoutings([]); renderBitacora();
+};
+
+// ── NAVEGACION ──
+const _showPage = showPage;
+showPage = function(id, btn){
+  if(id==='cotizacion' || id==='tarifas'){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById('page-'+id).classList.add('active');
+    if(btn) btn.classList.add('active');
+    document.getElementById('pageBadge').textContent = id==='cotizacion' ? 'Cotización' : 'Tarifas';
+    document.getElementById('topActions').innerHTML = '';
+    if(id==='tarifas'){
+      const fr = document.getElementById('tarifasFrame');
+      if(!fr.getAttribute('src')) fr.setAttribute('src', 'tarifas.html');
+    }
+    if(id==='cotizacion') renderCotizaciones();
+    return;
+  }
+  return _showPage(id, btn);
+};
+function irTab(id){
+  const btn = document.querySelector('.tab[data-tab="'+id+'"]');
+  showPage(id, btn);
+  window.scrollTo({top:0});
+}
+
+// ── COTIZADOR ──
+function opcionesDe(selId){ return [...document.querySelectorAll('#'+selId+' option')].filter(o=>o.value).map(o=>[o.value,o.textContent.trim()]); }
+const _initCotizacion = initCotizacion;
+initCotizacion = function(){
+  const qc = document.getElementById('qtComercial');
+  if(qc && !qc.options.length){
+    qc.innerHTML = '<option value="">— Seleccionar —</option>' + opcionesDe('comercialSupport').map(([v,t])=>`<option value="${t}" data-code="${v}">${t}</option>`).join('');
+    const ss = document.getElementById('qtSalesSupport');
+    ss.innerHTML = '<option value="">— Seleccionar —</option>' + opcionesDe('salesSupport').map(([v,t])=>`<option value="${t}|">${t}</option>`).join('');
+  }
+  _initCotizacion();
+};
+function siguienteNumCot(){
+  const yr = String(new Date().getFullYear()).slice(2), re = new RegExp('^Q'+yr+'-(\\d+)$');
+  let max = 0; loadCotizaciones().forEach(c => { const m = String(c.num||'').match(re); if(m) max = Math.max(max, +m[1]); });
+  return 'Q'+yr+'-'+String(max+1).padStart(4,'0');
+}
+function nuevaCotizacion(silencioso){
+  if(!silencioso && document.getElementById('qtCliente').value && !confirm('¿Empezar una cotización nueva? Lo que no guardaste se pierde.')) return;
+  document.querySelectorAll('#page-cotizacion input,#page-cotizacion select,#page-cotizacion textarea').forEach(el=>{
+    if(el.id==='qtBuscar') return;
+    if(el.tagName==='SELECT') el.selectedIndex=0; else if(el.type==='checkbox') el.checked=false; else el.value='';
+  });
+  document.getElementById('qtItemsBody').innerHTML='';
+  const hoy = new Date();
+  document.getElementById('qtFecha').value = hoy.toISOString().slice(0,10);
+  document.getElementById('qtValidez').value = new Date(hoy.getTime()+7*864e5).toISOString().slice(0,10);
+  document.getElementById('qtFactor').value = '1.09';
+  document.getElementById('qtCantCosto').value = '1';
+  document.getElementById('qtMargen').value = localStorage.getItem('alonso_margen') || '';
+  document.getElementById('qtNum').value = siguienteNumCot();
+  document.getElementById('qtPODOther').style.display='none';
+  document.getElementById('qtFuente').innerHTML = 'Elige una tarifa en <a href="#" onclick="irTab(\'tarifas\');return false;">Tarifas</a> y pulsa <b>Usar en cotización</b>, o escribe el costo a mano.';
+  const qc = document.getElementById('qtComercial');
+  if(qc && USUARIO){ const o=[...qc.options].find(o=>o.value.split(' ')[0]===String(USUARIO.nombre).toUpperCase()); if(o) qc.value=o.value; }
+  window.__qtTarifa = null;
+  addQtItem('GASTOS DE ORIGEN','','1','P/EMB','','');
+  recalcQt();
+}
+
+// Ítems con columna ×TC (factor de tipo de cambio)
+addQtItem = function(carrier='', desc='', qty='1', base='P/EMB', tarif='', min='', total='', tc=false, rol=''){
+  const tbody = document.getElementById('qtItemsBody');
+  const tr = document.createElement('tr');
+  if(rol) tr.dataset.rol = rol;
+  const esc = v => String(v??'').replace(/"/g,'&quot;');
+  tr.innerHTML = `
+    <td><input type="text" class="item-input" value="${esc(carrier)}" placeholder="CONCEPTO"></td>
+    <td><input type="text" class="item-input" value="${esc(desc)}" placeholder="FLETE MARITIMO ALL IN"></td>
+    <td><input type="number" class="fixed-input" value="${esc(qty)}" style="text-align:right" min="0" step="any" oninput="recalcQt()"></td>
+    <td><input type="text" class="item-input" value="${esc(base)}" placeholder="P/EMB"></td>
+    <td><input type="number" class="fixed-input" value="${esc(tarif)}" style="text-align:right" step="0.01" oninput="recalcQt()" placeholder="0.00"></td>
+    <td style="text-align:center"><input type="checkbox" class="qt-tc" ${tc?'checked':''} onchange="recalcQt()"></td>
+    <td><input type="text" class="item-input" value="${esc(min)}"></td>
+    <td class="total-cell">$0.00</td>
+    <td><button class="del-btn" onclick="this.closest('tr').remove();recalcQt()">×</button></td>`;
+  tbody.appendChild(tr);
+  recalcQt();
+  return tr;
+};
+function factorTC(){ return parseFloat(document.getElementById('qtFactor')?.value)||1; }
+function filaQt(tr){
+  const ins = tr.querySelectorAll('input');
+  const qty = parseFloat(ins[2].value)||0, base = parseFloat(ins[4].value)||0, tc = ins[5].checked;
+  const unit = tc ? base*factorTC() : base;
+  return {carrier: ins[0].value, desc: ins[1].value, qty: ins[2].value, base: ins[3].value, tarifBase: ins[4].value, tc, tarif: unit ? unit.toFixed(2) : ins[4].value, min: ins[6].value, total: qty*unit, rol: tr.dataset.rol||''};
+}
+recalcQt = function(){
+  let total = 0;
+  document.querySelectorAll('#qtItemsBody tr').forEach(tr=>{
+    const r = filaQt(tr); total += r.total;
+    tr.querySelector('.total-cell').textContent = FMT2(r.total);
+  });
+  const el = document.getElementById('qtTotal'); if(el) el.textContent = FMT2(total);
+  const n = id => parseFloat(document.getElementById(id)?.value)||0;
+  const cant = n('qtCantCosto')||1;
+  const costoFlete = (n('qtCostoFlete') + n('qtPS') + n('qtRecargo')) * cant;
+  const costoDest = [...document.querySelectorAll('#qtItemsBody tr[data-rol="naviera"]')].reduce((s,tr)=>s+filaQt(tr).total,0);
+  const set = (id,v)=>{ const e=document.getElementById(id); if(e) e.textContent = FMT2(v); };
+  set('qtResCosto', costoFlete); set('qtResDest', costoDest); set('qtResVenta', total);
+  const pr = total - costoFlete - costoDest, pe = document.getElementById('qtResProfit');
+  if(pe){ pe.textContent = FMT2(pr) + (total>0 ? '  (' + (pr/total*100).toFixed(1) + '%)' : ''); pe.style.color = pr<0 ? 'var(--red)' : 'var(--green)'; }
+};
+getQtRows = function(){ return [...document.querySelectorAll('#qtItemsBody tr')].map(filaQt); };
+
+// Guardar con datos internos de costo
+const _collectCotizacion = collectCotizacion;
+collectCotizacion = function(){
+  const q = _collectCotizacion();
+  const v = id => document.getElementById(id)?.value||'';
+  q.validez = v('qtValidez'); q.estado = v('qtEstado'); q.modo = v('qtModo');
+  q.costo = {agente: v('qtAgente'), flete: v('qtCostoFlete'), ps: v('qtPS'), recargo: v('qtRecargo'), cant: v('qtCantCosto'), margen: v('qtMargen'), factor: v('qtFactor'), tarifa: window.__qtTarifa||null};
+  q.usuario = USUARIO ? USUARIO.nombre : '';
+  q.actualizado = new Date().toISOString();
+  return q;
+};
+const _saveCotizacion = saveCotizacion;
+saveCotizacion = function(){ _saveCotizacion(); renderCotizaciones(); };
+
+function cargarCotizacion(num){
+  const q = loadCotizaciones().find(c=>String(c.num)===String(num)); if(!q) return;
+  nuevaCotizacion(true);
+  const set = (id,val)=>{ const e=document.getElementById(id); if(e && val!==undefined && val!==null) e.value = val; };
+  ['num','fecha','cliente','contacto','incoterm','tipoServ','type','origen','shipper','consignee','producto','comercial','recolecta','pol','carrier','tt','retencion','almacenaje','po','ruta','salidas','notasPrinc','notas','validez','estado','modo']
+    .forEach(k => set('qt'+k.charAt(0).toUpperCase()+k.slice(1), q[k]));
+  const podSel = document.getElementById('qtPOD');
+  if([...podSel.options].some(o=>o.value===q.pod)) podSel.value = q.pod; else if(q.pod){ podSel.value='OTROS'; set('qtPODOther', q.pod); document.getElementById('qtPODOther').style.display='block'; }
+  if(q.ssName) set('qtSalesSupport', q.ssName+'|'+(q.ssEmail||''));
+  const c = q.costo||{};
+  set('qtAgente',c.agente); set('qtCostoFlete',c.flete); set('qtPS',c.ps); set('qtRecargo',c.recargo); set('qtCantCosto',c.cant||1); set('qtMargen',c.margen); set('qtFactor',c.factor||'1.09');
+  window.__qtTarifa = c.tarifa||null;
+  document.getElementById('qtItemsBody').innerHTML='';
+  (q.items||[]).forEach(it => addQtItem(it.carrier, it.desc, it.qty, it.base, it.tarifBase ?? it.tarif, it.min, '', !!it.tc, it.rol||''));
+  recalcQt();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function borrarCotizacion(num){
+  if(!confirm('¿Eliminar la cotización '+num+'?')) return;
+  saveCotizaciones(loadCotizaciones().filter(c=>String(c.num)!==String(num)));
+  renderCotizaciones();
+}
+function renderCotizaciones(){
+  const el = document.getElementById('qtLista'); if(!el) return;
+  const q = (document.getElementById('qtBuscar')?.value||'').toLowerCase();
+  const ls = loadCotizaciones().filter(c => !q || [c.num,c.cliente,c.pol,c.pod,c.estado,c.carrier,c.comercial].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=> String(b.fecha||'').localeCompare(String(a.fecha||'')) || String(b.num).localeCompare(String(a.num)));
+  if(!ls.length){ el.innerHTML = '<p class="qt-ayuda">Todavía no hay cotizaciones guardadas.</p>'; return; }
+  const color = {BORRADOR:'#8899b0', ENVIADA:'#1a5fb4', CONFIRMADA:'#166534', PERDIDA:'#991b1b'};
+  el.innerHTML = `<table class="data-table"><thead><tr><th>#</th><th>Fecha</th><th>Cliente</th><th>Ruta</th><th>Estado</th><th class="r">Total</th><th></th></tr></thead><tbody>` +
+    ls.slice(0,200).map(c => `<tr><td><b>${c.num}</b></td><td>${c.fecha||''}</td><td>${c.cliente||''}</td><td>${c.pol||''} → ${c.pod||''}<br><small style="color:var(--text-mid)">${c.type||''} ${c.carrier||''}</small></td>
+      <td><span style="font-size:11px;font-weight:600;color:${color[c.estado]||'#445569'}">${c.estado||'BORRADOR'}</span></td><td class="r">${c.total||''}</td>
+      <td style="white-space:nowrap"><button class="btn-inline" onclick="cargarCotizacion('${String(c.num).replace(/'/g,"\\'")}')">Abrir</button>
+      <button class="btn-inline" style="color:var(--red)" onclick="borrarCotizacion('${String(c.num).replace(/'/g,"\\'")}')">×</button></td></tr>`).join('') + '</tbody></table>';
+}
+
+// PDF: el original usaba data:base64; ahora el logo es un archivo.
+const _printCotizacion = printCotizacion;
+printCotizacion = function(){
+  const w0 = window.open;
+  window.open = function(){ const w = w0.apply(window, arguments); if(!w) return w; const dw = w.document.write.bind(w.document); w.document.write = html => dw(String(html).replace(/src="logo\.png"/g, 'src="'+LOGO_URL+'"')); return w; };
+  try{ _printCotizacion(); } finally { window.open = w0; }
+};
+
+// ── TARIFAS → COTIZACION ──
+const MAPA_POD = {'Balboa':'BALBOA','Manzanillo (MIT)':'MANZANILLO','Cristobal (CCT)':'CCT','Colon Free Zone':'COLON FZ','Rodman':'RODMAN','PTY':'TOCUMEN'};
+const NOM_EQ = {'20GP':"FCL 20' GP", '40HQ':"FCL 40' HC", '40NOR':"FCL 40' NOR"};
+const ALIAS_NAV = {MSK:'MAERSK', MAEU:'MAERSK', HPL:'HAPAG-LLOYD', HPG:'HAPAG-LLOYD', HAPAG:'HAPAG-LLOYD', YML:'YANG MING', YM:'YANG MING', EMC:'EVERGREEN', EVG:'EVERGREEN', CMA:'CMA CGM', CNC:'CMA CGM', OOCL:'OOCL', ONE:'ONE', ZIM:'ZIM', COSCO:'COSCO', HMM:'HMM', MSC:'MSC'};
+function navieraCanon(n){ n = String(n||'').toUpperCase().trim(); const k = Object.keys(ALIAS_NAV).find(a => n===a || n.startsWith(a+' ') || n.startsWith(a+'-')); return k ? ALIAS_NAV[k] : n; }
+function ponerPOD(pod){
+  const sel = document.getElementById('qtPOD'), o = document.getElementById('qtPODOther'), v = MAPA_POD[pod] || String(pod||'').toUpperCase();
+  if([...sel.options].some(x=>x.value===v)){ sel.value = v; o.style.display='none'; o.value=''; } else { sel.value='OTROS'; o.style.display='block'; o.value = pod; }
+}
+window.addEventListener('message', ev => {
+  const d = ev.data;
+  if(!d || d.app!=='alonso' || ev.source !== document.getElementById('tarifasFrame').contentWindow) return;
+  usarTarifa(d.tipo, d.x, d.extra||{});
+});
+function usarTarifa(tipo, x, ex){
+  irTab('cotizacion');
+  const set = (id,v)=>{ const e=document.getElementById(id); if(e) e.value = v ?? ''; };
+  window.__qtTarifa = {tipo, agente:x.agente, naviera:x.naviera||x.aerolinea, fecha:x.fecha, desde:x.desde, hasta:x.hasta, archivo:x.archivo};
+  set('qtAgente', x.agente);
+  if(tipo==='aereo'){
+    set('qtModo','AEREO'); set('qtPOL', x.pol); ponerPOD(x.pod); set('qtType','AEREO'); set('qtCarrier', x.aerolinea);
+    set('qtTT', x.transito ? x.transito+' días aprox' : ''); set('qtRuta', x.ruta||'');
+    set('qtCostoFlete', (+ex.tarifa||0).toFixed(2)); set('qtPS',''); set('qtRecargo',''); set('qtCantCosto', Math.ceil(+ex.cobra||0));
+    document.getElementById('qtFuente').textContent = `Tarifa aérea de ${x.agente} (${x.aerolinea}), ${x.pol} → ${x.pod}: USD ${(+ex.tarifa).toFixed(2)}/kg sobre ${Math.ceil(+ex.cobra)} kg cobrables. Vigencia ${x.desde||'?'} a ${x.hasta||'?'}. Falta sumar el profit share aéreo.`;
+  } else {
+    set('qtModo','MARITIMO'); set('qtPOL', x.pol==='China base ports' ? (ex.zona||x.zona_pol) : x.pol); ponerPOD(x.pod); set('qtType', NOM_EQ[x.equipo]||x.equipo);
+    set('qtCarrier', navieraCanon(x.naviera)); set('qtTT', x.transito ? x.transito+' días aprox' : ''); set('qtRuta', [x.servicio, x.via && 'vía '+x.via].filter(Boolean).join(', '));
+    set('qtSalidas', x.etd||''); set('qtRetencion', x.dias_libres ? x.dias_libres+' días libres' : '');
+    set('qtCostoFlete', x.of_usd||''); set('qtPS', x.ps_usd||''); set('qtRecargo', x.recargo_usd||''); set('qtCantCosto', 1);
+    document.getElementById('qtFuente').textContent = `Tarifa de ${x.agente}${x.naviera?' con '+x.naviera:''}, ${x.pol} → ${x.pod}, ${x.equipo}: costo USD ${x.total_usd} (flete ${x.of_usd||0} + profit share ${x.ps_usd||0}${x.recargo_usd?' + recargos '+x.recargo_usd:''}). Cotizada el ${x.fecha}, vigencia ${x.desde||'?'} a ${x.hasta||'sin fecha'}.`;
+  }
+  const hasta = x.hasta; if(hasta) set('qtValidez', hasta);
+  aplicarFlete(true);
+  if(tipo!=='aereo') agregarGastosNaviera(true);
+  showBanner('Tarifa cargada. Revisa la ganancia y completa los datos del cliente.');
+}
+function aplicarFlete(silencioso){
+  const n = id => parseFloat(document.getElementById(id)?.value)||0;
+  const margen = document.getElementById('qtMargen').value;
+  if(margen!=='') localStorage.setItem('alonso_margen', margen);
+  const unit = n('qtCostoFlete') + n('qtPS') + n('qtRecargo') + n('qtMargen');
+  if(!unit){ if(!silencioso) showBanner('Escribe el costo del flete primero.','error'); return; }
+  const aereo = document.getElementById('qtModo').value==='AEREO';
+  const desc = aereo ? 'FLETE AEREO' : 'FLETE MARITIMO ' + (document.getElementById('qtType').value||'');
+  const cant = aereo ? (n('qtCantCosto')||1) : (n('qtCantCosto')||1);
+  let tr = document.querySelector('#qtItemsBody tr[data-rol="flete"]');
+  if(!tr){
+    // quitar la fila vacia inicial si no tiene precio
+    document.querySelectorAll('#qtItemsBody tr').forEach(r=>{ const f=filaQt(r); if(!r.dataset.rol && !parseFloat(f.tarifBase)) r.remove(); });
+    tr = addQtItem('FLETE', desc, cant, aereo?'P/KG':'P/CONT', unit.toFixed(2), '', '', false, 'flete');
+  } else {
+    const ins = tr.querySelectorAll('input'); ins[1].value = desc; ins[2].value = cant; ins[3].value = aereo?'P/KG':'P/CONT'; ins[4].value = unit.toFixed(2);
+  }
+  recalcQt();
+}
+function agregarGastosNaviera(silencioso){
+  const nav = navieraCanon(document.getElementById('qtCarrier').value);
+  const key = Object.keys(NAVIERA_CHARGES).find(k => k===nav || nav.includes(k) || k.includes(nav));
+  if(!nav || !key){ if(!silencioso) showBanner('No hay gastos navieros registrados para "'+(nav||'sin naviera')+'". Navieras con gastos: '+Object.keys(NAVIERA_CHARGES).join(', '),'error'); return; }
+  const data = NAVIERA_CHARGES[key], pod = getPodQt();
+  const lista = data.ALL || data[pod] || data[Object.keys(data).find(p => pod.includes(p) || p.includes(pod))];
+  if(!lista){ if(!silencioso) showBanner(key+' tiene gastos por puerto ('+Object.keys(data).join(', ')+'). Elige uno de esos POD.','error'); return; }
+  const total = lista.reduce((s,c)=>s+(+c.unit||0)*(+c.qty||1),0);
+  document.querySelectorAll('#qtItemsBody tr[data-rol="naviera"]').forEach(r=>r.remove());
+  const cant = parseFloat(document.getElementById('qtCantCosto').value)||1;
+  addQtItem('GASTOS EN DESTINO', 'GASTOS NAVIEROS '+key+' ('+lista.map(c=>c.item).join(', ')+')', cant, 'P/CONT', total.toFixed(2), '', '', false, 'naviera');
+}
+
+// ── COTIZACION CONFIRMADA → ROUTING ──
+function convertirARouting(){
+  const q = collectCotizacion();
+  if(!q.cliente){ showBanner('Ingresa el cliente antes de crear el routing.','error'); return; }
+  q.estado = 'CONFIRMADA'; document.getElementById('qtEstado').value = 'CONFIRMADA';
+  const data = loadCotizaciones(), i = data.findIndex(c=>c.num===q.num);
+  if(i>=0) data[i]=q; else data.push(q);
+  saveCotizaciones(data); renderCotizaciones();
+
+  nuevoRoutingAndGo();
+  const set = (id,v)=>{ const e=document.getElementById(id); if(e && v!==undefined && v!==null) e.value = v; };
+  const code = document.querySelector('#qtComercial option:checked')?.dataset.code || '';
+  if(code){ set('comercialSupport', code); onComercialChange(); }
+  if(q.ssName) set('salesSupport', q.ssName);
+  set('tipoOperacion', q.tipoServ||'IMPORTACION');
+  set('incoterm', q.incoterm); set('tipoMov', q.modo||'MARITIMO'); set('pol', q.pol);
+  const ps = document.getElementById('podSelect');
+  const podR = q.pod==='COLON FZ' ? 'COLON FZ' : q.pod;
+  if([...ps.options].some(o=>o.value===podR)) ps.value = podR; else if(podR){ ps.value='OTROS'; set('podOther', podR); document.getElementById('podOther').style.display='block'; }
+  const ns = document.getElementById('navieraSelect'), nav = navieraCanon(q.carrier);
+  if([...ns.options].some(o=>o.value===nav)) ns.value = nav; else if(nav){ ns.value='OTROS'; set('navieraOther', nav); document.getElementById('navieraOther').style.display='block'; }
+  set('agenteOrigen', q.costo?.agente||'');
+  set('consigneeName', q.consignee || q.cliente); loadConsigneeData();
+  if(q.shipper){ set('shipperName', q.shipper); loadShipperData(); }
+  set('facturarA', q.cliente);
+  set('mercancia', q.producto);
+  set('tipoMovCarga', q.modo==='AEREO' ? 'AEREO' : /LCL/i.test(q.type) ? 'LCL' : 'FCL');
+  set('contenedor', q.type); set('po', q.po);
+  const dl = String(q.retencion||'').match(/\d+/); if(dl) set('diasLibres', dl[0]);
+  set('notas', 'Desde cotización ' + q.num + (q.costo?.tarifa ? ' · tarifa ' + q.costo.tarifa.agente + ' del ' + (q.costo.tarifa.fecha||'') : ''));
+  // Costo: flete del agente, profit share, recargos y gastos navieros
+  const c = q.costo||{}, cant = parseFloat(c.cant)||1, aereo = q.modo==='AEREO';
+  document.getElementById('costBody').innerHTML='';
+  if(+c.flete) makeCostRow('costBody', (aereo?'FLETE AEREO ':'FLETE MARITIMO ')+(c.agente||''), +c.flete, cant, 'USD');
+  if(+c.ps) makeCostRow('costBody', 'PROFIT SHARE '+(c.agente||''), +c.ps, cant, 'USD');
+  if(+c.recargo) makeCostRow('costBody', 'RECARGOS', +c.recargo, cant, 'USD');
+  const key = Object.keys(NAVIERA_CHARGES).find(k => k===nav || nav.includes(k) || k.includes(nav));
+  if(key && (q.items||[]).some(it=>it.rol==='naviera')){
+    const d = NAVIERA_CHARGES[key], lista = d.ALL || d[q.pod] || d[Object.keys(d).find(p=>String(q.pod).includes(p))] || [];
+    lista.forEach(x => makeCostRow('costBody', x.item+' ('+key+')', x.unit, (x.qty||1)*cant, 'USD'));
+  }
+  // Venta: los ítems cotizados (con el factor ya aplicado)
+  document.getElementById('ventaBody').innerHTML='';
+  (q.items||[]).filter(it => parseFloat(it.tarif)).forEach(it => makeCostRow('ventaBody', [it.carrier, it.desc].filter(Boolean).join(' - '), +it.tarif, parseFloat(it.qty)||1, 'USD'));
+  recalc();
+  window.scrollTo({top:0});
+  showBanner('Routing armado desde la cotización '+q.num+'. Revisa los datos y pulsa Generar Routing; luego Exportar PDF para operaciones.');
+}
+
+// ── ARRANQUE ──
+document.getElementById('qtPOD')?.addEventListener('change', e => { document.getElementById('qtPODOther').style.display = e.target.value==='OTROS' ? 'block' : 'none'; });
+document.getElementById('comercialSupport')?.addEventListener('change', onComercialChange);
+
+
+// ══ HISTÓRICO DEL EXCEL, REFERENCIAS AL COTIZAR Y CORREOS PREARMADOS ══
+let HISTORICO = [];
+const _arrancar = arrancarPlataforma;
+// cargar() ya trae historico: se toma del mismo viaje
+const _api = api;
+api = async function(fn, ...args){
+  const r = await _api(fn, ...args);
+  if(fn==='cargar' && r){ HISTORICO = r.historico || []; setTimeout(()=>{ renderCotizaciones(); pintarHistorial(); }, 0); }
+  return r;
+};
+
+function normaliza(s){ return String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+const ALIAS_PUERTO = {MIT:'MANZANILLO', 'MANZANILLO MIT':'MANZANILLO', CFZ:'COLON FZ', 'COLON FREE ZONE':'COLON FZ', 'ZONA LIBRE':'COLON FZ', PTY:'TOCUMEN', CRISTOBAL:'CCT', 'CRISTOBAL CCT':'CCT'};
+function puerto(s){ const n = normaliza(s).replace(/ PA(NAMA)?$/,''); return ALIAS_PUERTO[n] || n; }
+function todasCotizaciones(){
+  const plat = loadCotizaciones().map(c => ({...c, origenDato: c.origenDato||'plataforma'}));
+  return plat.concat(HISTORICO);
+}
+function pintarHistorial(){
+  const el = document.getElementById('qtHist'); if(!el) return;
+  const cli = normaliza(document.getElementById('qtCliente')?.value), pol = puerto(document.getElementById('qtPOL')?.value), pod = puerto(getPodQt());
+  const actual = document.getElementById('qtNum')?.value;
+  if(!cli && !(pol && pod)){ el.innerHTML = '<p class="qt-ayuda">Escribe el cliente o la ruta y aquí salen las cotizaciones anteriores (Excel y plataforma) para usarlas como base.</p>'; return; }
+  const todas = todasCotizaciones().filter(c => c.num !== actual);
+  const deCli = cli ? todas.filter(c => { const n = normaliza(c.cliente); return n && (n===cli || (cli.length>3 && (n.includes(cli) || cli.includes(n)))); }) : [];
+  const deRuta = (pol && pod) ? todas.filter(c => puerto(c.pol)===pol && puerto(c.pod)===pod) : [];
+  const orden = a => a.sort((x,y)=>String(y.fecha||'').localeCompare(String(x.fecha||''))).slice(0,8);
+  const fila = c => `<tr><td>${c.fecha||''}</td><td><b>${c.cliente||''}</b><br><small>${c.origenDato==='excel'?'Excel · hoja '+(c.hoja||''):'Plataforma · '+c.num}</small></td>
+    <td>${c.pol||''} → ${c.pod||''}<br><small>${[c.type,c.carrier,c.incoterm].filter(Boolean).join(' · ')}</small></td>
+    <td><small>${(c.items||[]).slice(0,4).map(i=>(i.carrier||'')+' '+FMT2(+i.tarif||0)).join('<br>')}${(c.items||[]).length>4?'<br>…':''}</small></td>
+    <td class="r"><b>${c.total||''}</b></td>
+    <td><button class="btn-inline" onclick="usarComoBase('${String(c.num).replace(/'/g,"\\'")}')">Usar como base</button></td></tr>`;
+  const tabla = (titulo, ls) => ls.length ? `<p class="qt-ayuda" style="margin-top:4px"><b>${titulo}</b> (${ls.length} en total, se muestran las últimas)</p><table class="data-table"><thead><tr><th>Fecha</th><th>Cliente</th><th>Ruta</th><th>Ítems</th><th class="r">Total</th><th></th></tr></thead><tbody>${orden([...ls]).map(fila).join('')}</tbody></table>` : '';
+  const html = tabla('Cotizado a este cliente', deCli) + tabla('Cotizado en esta ruta ('+pol+' → '+pod+')', deRuta.filter(c=>!deCli.includes(c)));
+  el.innerHTML = html || '<p class="qt-ayuda">No hay cotizaciones anteriores para este cliente ni para esta ruta.</p>';
+}
+function usarComoBase(num){
+  const c = todasCotizaciones().find(x => String(x.num)===String(num)); if(!c) return;
+  const items = c.items||[];
+  if(!items.length) return;
+  if(document.querySelectorAll('#qtItemsBody tr').length>1 && !confirm('¿Reemplazar los ítems de venta por los de esa cotización?')) return;
+  document.getElementById('qtItemsBody').innerHTML = '';
+  items.forEach(it => addQtItem(it.carrier, it.desc, it.qty, it.base, it.tarifBase ?? it.tarif, it.min||'', '', !!it.tc, it.rol||''));
+  const set = (id,v)=>{ const e=document.getElementById(id); if(e && v && !e.value) e.value = v; };
+  set('qtContacto', c.contacto); set('qtIncoterm', c.incoterm); set('qtType', c.type); set('qtCarrier', c.carrier); set('qtTT', c.tt); set('qtOrigen', c.origen); set('qtPOL', c.pol);
+  if(!getPodQt() && c.pod) ponerPOD(c.pod);
+  if(!document.getElementById('qtNotas').value && c.notas) document.getElementById('qtNotas').value = c.notas;
+  recalcQt();
+  showBanner('Ítems copiados de ' + (c.origenDato==='excel' ? 'la hoja "'+c.hoja+'" del Excel' : 'la cotización '+c.num) + '. Actualiza el flete con la tarifa vigente.');
+}
+['qtCliente','qtPOL'].forEach(id => document.getElementById(id)?.addEventListener('input', ()=>{ clearTimeout(pintarHistorial.t); pintarHistorial.t = setTimeout(pintarHistorial, 300); }));
+['qtPOD','qtPODOther'].forEach(id => document.getElementById(id)?.addEventListener('change', pintarHistorial));
+const _usarTarifa2 = usarTarifa; usarTarifa = function(){ _usarTarifa2.apply(this, arguments); pintarHistorial(); };
+const _cargarCot2 = cargarCotizacion;
+cargarCotizacion = function(num){
+  const h = HISTORICO.find(c => String(c.num)===String(num));
+  if(h){ nuevaCotizacion(true); document.getElementById('qtCliente').value = h.cliente||''; document.getElementById('qtPOL').value = h.pol||''; if(h.pod) ponerPOD(h.pod); usarComoBase(num); pintarHistorial(); window.scrollTo({top:0,behavior:'smooth'}); return; }
+  _cargarCot2(num); pintarHistorial();
+};
+const _nuevaCot2 = nuevaCotizacion; nuevaCotizacion = function(){ _nuevaCot2.apply(this, arguments); pintarHistorial(); };
+
+// Lista: plataforma + histórico del Excel
+renderCotizaciones = function(){
+  const el = document.getElementById('qtLista'); if(!el) return;
+  const q = (document.getElementById('qtBuscar')?.value||'').toLowerCase(), fo = document.getElementById('qtFiltroOrigen')?.value||'';
+  const ls = todasCotizaciones().filter(c => (!fo || c.origenDato===fo) && (!q || [c.num,c.cliente,c.pol,c.pod,c.estado,c.carrier,c.comercial,c.type].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=> String(b.fecha||'').localeCompare(String(a.fecha||'')) || String(b.num).localeCompare(String(a.num)));
+  const btn = document.getElementById('btnImportarPlantilla'); if(btn) btn.style.display = USUARIO && USUARIO.admin ? '' : 'none';
+  if(!ls.length){ el.innerHTML = '<p class="qt-ayuda">No hay cotizaciones con ese filtro.</p>'; return; }
+  const color = {BORRADOR:'#8899b0', ENVIADA:'#1a5fb4', CONFIRMADA:'#166534', PERDIDA:'#991b1b', HISTORICO:'#7c4a03'};
+  const esc = s => String(s).replace(/'/g,"\\'");
+  el.innerHTML = `<p class="qt-ayuda">${ls.length} cotizaciones${ls.length>150?' (se muestran las 150 más recientes; usa la búsqueda)':''}.</p><table class="data-table"><thead><tr><th>#</th><th>Fecha</th><th>Cliente</th><th>Ruta</th><th>Estado</th><th class="r">Total</th><th></th></tr></thead><tbody>` +
+    ls.slice(0,150).map(c => `<tr><td><b>${c.origenDato==='excel' ? (c.hoja||c.num) : c.num}</b></td><td>${c.fecha||''}</td><td>${c.cliente||''}</td><td>${c.pol||''} → ${c.pod||''}<br><small style="color:var(--text-mid)">${c.type||''} ${c.carrier||''}</small></td>
+      <td><span style="font-size:11px;font-weight:600;color:${color[c.estado]||'#445569'}">${c.estado==='HISTORICO'?'EXCEL':(c.estado||'BORRADOR')}</span></td><td class="r">${c.total||''}</td>
+      <td style="white-space:nowrap"><button class="btn-inline" onclick="cargarCotizacion('${esc(c.num)}')">${c.origenDato==='excel'?'Usar como base':'Abrir'}</button>
+      ${c.origenDato==='excel'?'':`<button class="btn-inline" style="color:var(--red)" onclick="borrarCotizacion('${esc(c.num)}')">×</button>`}</td></tr>`).join('') + '</tbody></table>';
+};
+
+// Importar el Excel de cotizaciones del cliente (reemplaza el histórico anterior)
+async function importarPlantilla(input){
+  const f = input.files && input.files[0]; input.value = ''; if(!f) return;
+  const est = document.getElementById('qtImportEstado');
+  try{
+    est.textContent = 'Leyendo ' + f.name + '… (puede tardar un minuto)';
+    await new Promise(r=>setTimeout(r,50));
+    const wb = XLSX.read(await f.arrayBuffer(), {type:'array', cellFormula:false, cellHTML:false, cellStyles:false});
+    const recs = parsearPlantilla(wb, XLSX);
+    if(!recs.length){ est.textContent = 'No encontré cotizaciones en ese archivo.'; return; }
+    if(!confirm('Encontré ' + recs.length + ' cotizaciones en ' + wb.SheetNames.length + ' hojas. ¿Reemplazar el histórico del Excel con este archivo?')){ est.textContent=''; return; }
+    for(let i=0; i<recs.length; i+=250){
+      est.textContent = 'Subiendo ' + Math.min(i+250, recs.length) + ' de ' + recs.length + '…';
+      await api('historico', TOK, recs.slice(i, i+250), i===0);
+    }
+    HISTORICO = recs;
+    est.textContent = 'Listo: ' + recs.length + ' cotizaciones del Excel cargadas.';
+    renderCotizaciones(); pintarHistorial();
+  }catch(e){ est.textContent = 'No se pudo importar: ' + (e.message||e); }
+}
+
+// ── CORREOS PREARMADOS (Outlook web) ──
+function abrirOutlook(to, asunto, cuerpo){
+  const u = 'https://outlook.office.com/mail/deeplink/compose?' + new URLSearchParams({to: to||'', subject: asunto, body: cuerpo}).toString().replace(/\+/g,'%20');
+  window.open(u, '_blank');
+}
+function correoCliente(){
+  const q = collectCotizacion();
+  if(!q.cliente){ showBanner('Ingresa el cliente primero.','error'); return; }
+  const lineas = (q.items||[]).filter(i=>parseFloat(i.tarif)).map(i => `- ${[i.carrier,i.desc].filter(Boolean).join(' ')}: ${i.qty} x ${FMT2(+i.tarif)} ${i.base||''}`).join('\n');
+  const cuerpo = `Estimado(a) ${q.contacto||q.cliente}:\n\nAdjunto la cotización ${q.num} para su embarque ${q.pol} → ${q.pod}${q.type?' ('+q.type+')':''}${q.incoterm?', término '+q.incoterm:''}.\n\n${lineas}\nTOTAL: ${q.total}\n\n${q.tt?'Tiempo de tránsito: '+q.tt+'\n':''}${q.validez?'Tarifa válida hasta el '+q.validez+'.\n':''}\nQuedamos atentos a su confirmación.\n\nSaludos,\n${(q.comercial||'')}\nAlonso Forwarding Panamá`;
+  printCotizacion();
+  abrirOutlook('', 'Cotización ' + q.num + ' - ' + q.cliente + ' - ' + q.pol + ' / ' + q.pod, cuerpo);
+  if(q.estado==='BORRADOR' || !q.estado){ document.getElementById('qtEstado').value = 'ENVIADA'; saveCotizacion(); }
+  showBanner('Se abrió el PDF (guárdalo) y un correo en Outlook. Adjunta el PDF y envíalo.');
+}
+function correoOperaciones(){
+  const r = collectRecord();
+  if(!r.routingId){ showBanner('Genera el routing primero.','error'); return; }
+  let to = localStorage.getItem('alonso_correo_ops') || '';
+  const nuevo = prompt('Correo de operaciones (se recuerda para la próxima vez):', to);
+  if(nuevo===null) return;
+  to = nuevo.trim(); localStorage.setItem('alonso_correo_ops', to);
+  const cuerpo = `Equipo de operaciones:\n\nSe confirmó el routing ${r.routingId} (${r.tipo||''} ${r.tipoMov||''}). Adjunto el PDF.\n\nCliente / consignee: ${r.consignee||''}\nShipper: ${r.shipper||''}\nRuta: ${r.pol||''} → ${r.pod||''}\nNaviera / aerolínea: ${r.naviera||''}\nAgente origen (proveedor de la tarifa): ${r.agenteOrigen||''}\nIncoterm: ${r.incoterm||''}\nCarga: ${[r.tipoMovCarga,r.contenedor,r.cantidad,r.peso && r.peso+' kg',r.cbm && r.cbm+' CBM'].filter(Boolean).join(' · ')}\nMercancía: ${r.mercancia||''}\nMBL/HBL: ${r.mblType||''}\nDías libres: ${r.diasLibres||''}\n${r.notas?'\nNotas: '+r.notas+'\n':''}\nFavor iniciar la coordinación con el agente.\n\nSaludos,`;
+  printRouting();
+  abrirOutlook(to, 'ROUTING ' + r.routingId + ' - ' + (r.consignee||'') + ' - ' + (r.pol||'') + ' / ' + (r.pod||''), cuerpo);
+}
+
+// ── IMPORTAR CLIENTES Y GASTOS NAVIEROS DESDE EL HTML STANDALONE (una vez, administrador) ──
+async function importarStandalone(input){
+  const f = input.files && input.files[0]; input.value = ''; if(!f) return;
+  const est = document.getElementById('standaloneEstado');
+  try{
+    const t = await f.text();
+    const saca = n => { const m = t.match(new RegExp('const ' + n + '\\s*=\\s*(\\{[\\s\\S]*?\\});\\s*\\n')); return m ? JSON.parse(m[1]) : null; };
+    const emp = saca('COMPANY_CLIENTS'), car = saca('NAVIERA_CHARGES');
+    if(!emp && !car){ est.textContent = 'No encontré clientes ni gastos navieros en ese archivo.'; return; }
+    const ne = emp ? Object.keys(emp).length : 0, nc = car ? Object.keys(car).length : 0;
+    if(!confirm('Encontré ' + ne + ' clientes y gastos de ' + nc + ' navieras. ¿Cargarlos a la plataforma?')) return;
+    if(emp){ const ls = Object.entries(emp).map(([id,data])=>({id, data}));
+      for(let i=0;i<ls.length;i+=200){ est.textContent = 'Subiendo clientes ' + Math.min(i+200, ls.length) + ' de ' + ls.length + '…'; await api('guardar', TOK, 'empresa', ls.slice(i,i+200), []); } COMPANY_CLIENTS = emp; }
+    if(car){ await api('guardar', TOK, 'cargos', Object.entries(car).map(([id,data])=>({id, data})), []); NAVIERA_CHARGES = car; }
+    initDataLists(); if(typeof renderClientes==='function') renderClientes();
+    est.textContent = 'Listo: ' + ne + ' clientes y ' + nc + ' navieras cargados.';
+  }catch(e){ est.textContent = 'No se pudo importar: ' + (e.message||e); }
+}
+function pintarAvisoCatalogos(){
+  const el = document.getElementById('standaloneBox'); if(!el) return;
+  el.style.display = USUARIO && USUARIO.admin ? '' : 'none';
+  const vacio = !Object.keys(COMPANY_CLIENTS||{}).length;
+  document.getElementById('standaloneEstado').textContent = vacio ? 'La base de clientes está vacía: carga aquí el HTML standalone (alonso_routing_system_ACTUAL.html) una sola vez.' : Object.keys(COMPANY_CLIENTS).length + ' clientes de la empresa cargados.';
+}
+const _api2 = api; api = async function(fn, ...a){ const r = await _api2(fn, ...a); if(fn==='cargar') setTimeout(pintarAvisoCatalogos, 0); return r; };
+
+arrancarPlataforma();
+
+</script>
+</body>
+</html>
