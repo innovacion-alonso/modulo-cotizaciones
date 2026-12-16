@@ -3067,7 +3067,7 @@ async function arrancarPlataforma(){
     SNAP.contactos = mapa('contactos', d.contactos||{});
     o.classList.remove('visible','cargando');
     document.getElementById('usuarioNombre').textContent = USUARIO.nombre;
-    if(!iniciada){ iniciada = true; window.__appInit(); initCotizacion(); if(window.tourPrimeraVez) tourPrimeraVez(); }
+    if(!iniciada){ iniciada = true; window.__appInit(); initCotizacion(); }
     else { initDataLists(); }
     nuevaCotizacion(true);
     renderCotizaciones();
