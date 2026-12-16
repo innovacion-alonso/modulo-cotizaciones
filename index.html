@@ -2346,13 +2346,10 @@ async function hashInput(str){
 }
 
 async function checkClientesPassword(tabBtn){
-  const input = prompt('Contraseña requerida para acceder a Datos:');
-  if(input === null) return;
-  const h = await hashInput(input);
-  if(h === DATOS_HASH){
+  if(USUARIO && USUARIO.admin){
     openClientesTab(tabBtn);
   } else {
-    showBanner('Contraseña incorrecta.','error');
+    showBanner('Solo el administrador puede entrar a Datos.','error');
     tabBtn.classList.remove('active');
     document.querySelector('.tab').classList.add('active');
   }
