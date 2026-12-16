@@ -127,7 +127,7 @@ function campo(t, el) { return h('label', {}, t, el); }
 function eml(u) { return h('a', {href: u}, 'Abrir correo original'); }
 
 // ---------- estado ----------
-var D = null, TOK = lee('tok'), S = Object.assign({tab: 'vig', zona: 'Shanghai', pod: 'Balboa', eq: '40HQ', per: '90', apol: '', apod: 'PTY', kg: 300, m3: ''}, lee('sel') || {});
+var D = null, TOK = lee('tok'), LL = lee('llave'), IDX = null, ENT = null, PARTES = {}, S = Object.assign({tab: 'vig', zona: 'Shanghai', pod: 'Balboa', eq: '40HQ', per: '90', apol: '', apod: 'PTY', kg: 300, m3: ''}, lee('sel') || {});
 S.emb = ''; S.todas = false;
 var PANAMA = ['Balboa', 'Colon Free Zone', 'Manzanillo (MIT)', 'Cristobal (CCT)', 'Rodman'], GEN = 'China base ports';
 var NPOD = {'Colon Free Zone': 'Zona Libre de Colón', 'Cristobal (CCT)': 'Cristóbal (CCT)'}, NEQ = {'20GP': "20' estándar", '40HQ': "40' high cube", '40NOR': "40' reefer en seco (NOR)"};
@@ -139,9 +139,10 @@ function nzona(z) { return z === GEN ? 'Puertos base de China' : z; }
 function color(a) { if (!COLOR[a]) COLOR[a] = LIBRES.shift() || 'var(--mut)'; return COLOR[a]; }
 function recuerda() { guarda('sel', {tab: S.tab, zona: S.zona, pod: S.pod, eq: S.eq, per: S.per, apol: S.apol, apod: S.apod, kg: S.kg, m3: S.m3}); }
 
-function arma(j) {
-  var r = JSON.parse(j), tabla = function (t) { return t.f.map(function (x) { var o = {}; t.c.forEach(function (k, i) { o[k] = Array.isArray(x[i]) ? x[i][0] : r.dic[x[i]]; }); return o; }); };
-  r.mar = tabla(r.mar).filter(function (x) { return x.fecha; }); r.aer = tabla(r.aer).filter(function (x) { return x.fecha; });
+function arma(partes, extra) {
+  var r = Object.assign({mar: [], aer: []}, extra), tabla = function (t, dic) { return t.f.map(function (x) { var o = {}; t.c.forEach(function (k, i) { o[k] = Array.isArray(x[i]) ? x[i][0] : dic[x[i]]; }); return o; }); };
+  partes.forEach(function (p) { r.mar = r.mar.concat(tabla(p.mar, p.dic)); r.aer = r.aer.concat(tabla(p.aer, p.dic)); });
+  r.mar = r.mar.filter(function (x) { return x.fecha; }); r.aer = r.aer.filter(function (x) { return x.fecha; });
   r.mar.forEach(function (x) {
     if (PANAMA.indexOf(x.pod) < 0) { var p = x.pod.split(/,(?! VE)/)[0].trim().toLowerCase(); x.pod = p.replace(/(^|[\s(])([a-zñ])/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/ Ve$/, ' VE'); }
     if (x.naviera === 'No indicada') x.naviera = '';
@@ -251,7 +252,7 @@ function vistaHis() {
   var desde = S.per === 'todo' ? '' : new Date((dia(D.hoy) - +S.per) * 864e5).toISOString().slice(0, 10);
   var r = D.mar.filter(function (x) { return x.zona_pol === S.zona && x.pod === S.pod && x.equipo === S.eq && x.total_usd && !x.volumen && x.fecha >= desde; });
   var out = [h('h1', {}, 'Histórico de ' + S.zona + ' a ' + npod(S.pod)), h('p', {cls: 'nota'}, 'Cada punto es el costo más bajo que un proveedor cotizó ese día, vigente o no. No incluye tarifas que exigen 10 contenedores o más.'),
-    h('div', {cls: 'filtros'}, campo('Período', opciones(h('select', {onchange: function () { S.per = this.value; recuerda(); pinta(); }}), [['30', 'Últimos 30 días'], ['90', 'Últimos 90 días'], ['365', 'Último año'], ['todo', 'Todo']], S.per)), selRuta(pinta))];
+    h('div', {cls: 'filtros'}, campo('Período', opciones(h('select', {onchange: function () { S.per = this.value; recuerda(); asegurar(S.per).then(function (n) { if (n) rearma(); pinta(); }, falla); }}), [['30', 'Últimos 30 días'], ['90', 'Últimos 90 días'], ['365', 'Último año'], ['todo', 'Todo']], S.per)), selRuta(pinta))];
   if (!r.length) return out.concat(h('div', {cls: 'tabla vacio'}, 'No hay cotizaciones de esta ruta en el período. Amplía el período o cambia el equipo.'));
   var ags = unicos(r.map(function (x) { return x.agente; })).sort(function (a, b) { return Object.keys(COLOR).indexOf(a) - Object.keys(COLOR).indexOf(b); });
   var series = ags.map(function (a) { var m = {}; r.forEach(function (x) { if (x.agente === a && (!m[x.fecha] || x.total_usd < m[x.fecha].total_usd)) m[x.fecha] = x; }); return {a: a, p: Object.keys(m).sort().map(function (k) { return m[k]; })}; });
@@ -300,15 +301,43 @@ function grafica(series) {
   return caja;
 }
 
+// ---------- 0. entrada de tarifas (lo que llega al Gmail) ----------
+function hora(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('es-PA', {timeZone: 'America/Panama', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); }
+function vistaEnt() {
+  var E = D.entradas, ix = {}; E.c.forEach(function (k, i) { ix[k] = i; });
+  var filas = E.f.map(function (x) { return {fecha: x[ix.fecha], d: x[ix.fecha].slice(0, 10), agente: x[ix.agente], asunto: x[ix.asunto], estado: x[ix.estado], filas: x[ix.filas]}; });
+  var hoy = D.hoy, h7 = new Date((dia(hoy) - 6) * 864e5).toISOString().slice(0, 10);
+  var deHoy = filas.filter(function (x) { return x.d === hoy; }), de7 = filas.filter(function (x) { return x.d >= h7; });
+  var suma = function (a) { return a.reduce(function (s, x) { return s + (x.filas || 0); }, 0); };
+  var prob = filas.filter(function (x) { return /^(Error|Revisar|Remitente nuevo)/.test(x.estado); });
+  var tile = function (n, t, sub) { return h('div', {cls: 'mejor', style: 'flex:1;min-width:150px;margin:0'}, h('div', {cls: 'cifra'}, String(n)), h('div', {}, t), sub ? h('small', {cls: 'nota'}, sub) : null); };
+  // barras por dia (30 dias) apiladas por agente
+  var dias = []; for (var i = 29; i >= 0; i--) dias.push(new Date((dia(hoy) - i) * 864e5).toISOString().slice(0, 10));
+  var ags = unicos(filas.map(function (x) { return x.agente; }).filter(Boolean)), por = {};
+  filas.forEach(function (x) { if (x.d >= dias[0]) { var k = x.d + '|' + x.agente; por[k] = (por[k] || 0) + (x.filas || 0); } });
+  var max = Math.max.apply(null, dias.map(function (d) { return ags.reduce(function (s, a) { return s + (por[d + '|' + a] || 0); }, 0); }).concat([1]));
+  var W = 900, H = 170, bw = W / dias.length, svg = sv('svg', {viewBox: '0 0 ' + W + ' ' + (H + 22), width: '100%', role: 'img', 'aria-label': 'Tarifas leídas por día'});
+  dias.forEach(function (d, j) {
+    var y = H; ags.forEach(function (a) { var v = por[d + '|' + a] || 0; if (!v) return; var hh = v / max * (H - 10); y -= hh; var r = sv('rect', {x: j * bw + 3, y: y, width: bw - 6, height: hh, fill: color(a), rx: 2}); r.appendChild(sv('title', {}, f(d) + ' · ' + a + ': ' + v + ' tarifas')); svg.appendChild(r); });
+    if (j % 5 === 4 || j === dias.length - 1) svg.appendChild(sv('text', {x: j * bw + bw / 2, y: H + 16, 'text-anchor': 'middle', 'font-size': 11, fill: 'currentColor'}, f(d)));
+  });
+  return [h('h1', {}, 'Entrada de tarifas'),
+    h('p', {cls: 'nota'}, 'Lo que llega a tarifas.alonso@gmail.com. El lector revisa la bandeja cada 15 minutos y publica las tarifas; esta pantalla se actualiza sola. Última publicación: ' + hora(D.generado) + '.'),
+    h('div', {style: 'display:flex;gap:12px;flex-wrap:wrap;margin:16px 0'}, tile(deHoy.length, 'correos hoy', suma(deHoy) + ' tarifas leídas'), tile(de7.length, 'correos en 7 días', suma(de7) + ' tarifas leídas'), tile(ags.length, 'agentes activos', '60 días'), tile(prob.length, 'por revisar', prob.length ? 'correos que el lector no entendió' : 'todo en orden')),
+    h('section', {}, h('h2', {}, 'Tarifas leídas por día'), h('div', {cls: 'ley', style: 'margin:6px 0'}, ags.map(function (a) { return h('span', {style: 'margin-right:14px'}, h('i', {style: 'background:' + color(a)}), ' ' + a); })), svg),
+    h('section', {}, h('h2', {}, 'Correos recibidos'), h('div', {cls: 'tabla', style: 'margin-top:12px'}, h('table', {}, h('thead', {}, h('tr', {}, ['Recibido', 'Agente', 'Asunto', 'Estado'].map(function (t) { return h('th', {}, t); }), h('th', {cls: 'n'}, 'Tarifas'))),
+      h('tbody', {}, filas.slice(0, 40).map(function (x) { return h('tr', {}, h('td', {style: 'white-space:nowrap'}, f(x.d) + ' ' + x.fecha.slice(11)), h('td', {}, h('strong', {}, x.agente || '—')), h('td', {}, x.asunto), h('td', {}, h('span', {cls: 'est' + (/^(Procesado|OK|Leído)/i.test(x.estado) ? ' ok' : '')}, x.estado)), h('td', {cls: 'n'}, x.filas || '—')); })))))];
+}
+
 // ---------- 4. carga ----------
 var COLA = [], OCUPADO = false;
 function vistaCar() {
   var inp = h('input', {type: 'file', multiple: true, accept: '.eml,message/rfc822', style: 'position:absolute;opacity:0;width:1px;height:1px', onchange: function () { sube(this.files); this.value = ''; }});
   var z = h('label', {cls: 'suelta', ondragover: function (e) { e.preventDefault(); z.classList.add('sobre'); }, ondragleave: function () { z.classList.remove('sobre'); }, ondrop: function (e) { e.preventDefault(); z.classList.remove('sobre'); sube(e.dataTransfer.files); }}, h('strong', {}, 'Suelta aquí los correos .eml'), h('span', {}, 'o haz clic para elegirlos. Puedes cargar varios a la vez.'), inp);
-  return [h('h1', {}, 'Cargar correos'), h('p', {cls: 'nota'}, 'Los correos que llegan a tarifas.alonso@gmail.com entran solos cada hora. Usa esta página para el histórico o para un correo que falte. Los repetidos se detectan y no se duplican.'), z,
+  return [h('h1', {}, 'Cargar correos'), h('p', {cls: 'nota'}, 'Los correos que llegan a tarifas.alonso@gmail.com entran solos cada 15 minutos. Usa esta página para el histórico o para un correo que falte. Los repetidos se detectan y no se duplican.'), z,
     h('div', {id: 'cola'}, COLA.length ? tablaCola() : null),
     h('h2', {}, 'Correos recibidos por proveedor'), h('div', {cls: 'tabla', style: 'margin:12px 0 16px'}, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Proveedor'), h('th', {cls: 'n'}, 'Correos'), h('th', {cls: 'n'}, 'Último correo'))), h('tbody', {}, D.correos.sort(function (a, b) { return a.ultimo < b.ultimo ? 1 : -1; }).map(function (c) { var d = dia(D.hoy) - dia(c.ultimo); return h('tr', {}, h('td', {}, h('strong', {}, c.agente)), h('td', {cls: 'n'}, c.n), h('td', {cls: 'n'}, f(c.ultimo), h('small', {}, d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'))); })))),
-    h('button', {cls: 'btn', onclick: function () { var b = this; b.disabled = true; b.textContent = 'Buscando…'; srv('buscarCorreos', TOK).then(recarga).then(function () { avisa('Bandeja revisada'); pinta(); }, function (e) { b.disabled = false; b.textContent = 'Buscar correos nuevos ahora'; falla(e); }); }}, 'Buscar correos nuevos ahora')];
+    h('button', {cls: 'btn', onclick: function () { var b = this; b.disabled = true; b.textContent = 'Buscando…'; srv('buscarCorreos', TOK).then(function () { return srv('publicarAhora', TOK).then(esperar); }).then(recarga).then(function () { avisa('Bandeja revisada'); pinta(); }, function (e) { b.disabled = false; b.textContent = 'Buscar correos nuevos ahora'; falla(e); }); }}, 'Buscar correos nuevos ahora')];
 }
 function tablaCola() { return h('div', {cls: 'tabla'}, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Archivo'), h('th', {}, 'Resultado'))), h('tbody', {}, COLA.map(function (c) { return h('tr', {}, h('td', {}, c.n), h('td', {}, h('span', {cls: 'est ' + (/^(Listo|Ya estaba)/.test(c.e) ? 'ok' : /^(Esperando|Subiendo|En cola)/.test(c.e) ? 'av' : 'no')}, c.e))); })))); }
 function refCola() { var q = $('cola'); if (q) { q.textContent = ''; q.appendChild(tablaCola()); } }
@@ -323,11 +352,12 @@ function sube(fs) {
     return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = no; r.readAsText(c.x); }).then(function (t) { return srv('cargarEml', TOK, c.n, t); }).then(function (r) { c.e = r.estado; c.ids = r.ids || []; }, function (e) { if (/SESION/.test(e && e.message)) throw e; c.e = 'No se pudo subir. Vuelve a intentarlo'; }).then(function () { c.x = null; refCola(); return sig(); });
   };
   var saca = function (v) { var p = COLA.filter(function (c) { return c.e === 'En cola'; }), ids = [].concat.apply([], p.map(function (c) { return c.ids; })); if (!ids.length || v > 12) return; return srv('extraerAhora', TOK, ids).then(function (r) { p.forEach(function (c) { var e = c.ids.map(function (i) { return r.estados[i] || ''; }); if (e.some(function (x) { return x === 'Pendiente'; })) return; c.e = e.some(function (x) { return /^Extraido/.test(x); }) ? 'Listo: ' + e.reduce(function (n, x) { return n + (+(/Extraido: (\d+)/.exec(x) || [])[1] || 0); }, 0) + ' tarifas' : e.some(function (x) { return /^Error/.test(x); }) ? 'No se pudo leer' : 'Listo, sin tarifas'; }); refCola(); if (r.faltan) return saca(v + 1); }); };
-  sig().then(function () { return saca(0); }).then(recarga).then(function () { OCUPADO = false; avisa('Carga terminada'); if (S.tab === 'car') pinta(); }).catch(function (e) { OCUPADO = false; falla(e); });
+  sig().then(function () { return saca(0); }).then(function () { return srv('publicarAhora', TOK).then(esperar); }).then(recarga).then(function () { OCUPADO = false; avisa('Carga terminada'); if (S.tab === 'car') pinta(); }).catch(function (e) { OCUPADO = false; falla(e); });
 }
 
 // ---------- 5. administracion ----------
 function vistaAdm() {
+  if (!D.revisar) { srv('datos', TOK).then(function (j) { var r = JSON.parse(j); D.revisar = r.revisar || []; D.atascados = r.atascados || []; D.hoja = r.hoja; if (S.tab === 'adm') pinta(); }, falla); return [h('h1', {}, 'Administración'), h('div', {cls: 'cargando'}, 'Consultando la base de datos…')]; }
   var g = {}; D.revisar.forEach(function (x) { var k = x[2] + '|' + x[3]; (g[k] = g[k] || {x: x, n: 0}).n++; });
   var ls = Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return a.x[0] < b.x[0] ? 1 : -1; }), aer = ls.filter(function (o) { return /tarifa aerea/.test(o.x[3]); }); ls = ls.filter(function (o) { return aer.indexOf(o) < 0; });
   return [h('h1', {}, 'Administración'), h('p', {cls: 'nota'}, 'Lo que el lector no pudo interpretar. Abre el correo, y si era una firma, una foto o un precio que no hace falta, márcalo como resuelto.'), h('p', {style: 'margin-top:8px'}, h('a', {href: D.hoja}, 'Abrir la base de datos en Google Sheets')),
@@ -339,18 +369,83 @@ function vistaAdm() {
 }
 
 // ---------- arranque ----------
-var VISTAS = {vig: ['Tarifas vigentes', vistaVig], aer: ['Aéreo', vistaAer], his: ['Histórico', vistaHis], car: ['Cargar correos', vistaCar], adm: ['Administración', vistaAdm]};
+var VISTAS = {ent: ['Entrada de tarifas', vistaEnt], vig: ['Tarifas vigentes', vistaVig], aer: ['Aéreo', vistaAer], his: ['Histórico', vistaHis], car: ['Cargar correos', vistaCar], adm: ['Administración', vistaAdm]};
 function ir(t) { S.tab = t; recuerda(); pinta(); window.scrollTo(0, 0); }
 function pinta() {
   if (S.tab === 'adm' && !D.usuario.admin || !VISTAS[S.tab]) S.tab = 'vig';
   var n = $('nav'); n.hidden = false; n.textContent = ''; Object.keys(VISTAS).forEach(function (k) { if (k !== 'adm' || D.usuario.admin) n.appendChild(h('button', {role: 'tab', 'aria-selected': String(k === S.tab), onclick: function () { ir(k); }}, VISTAS[k][0])); });
-  $('quien').textContent = D.usuario.nombre; var a = $('app'); a.textContent = ''; VISTAS[S.tab][1]().forEach(function (e) { if (e) a.appendChild(e); });
+  $('quien').textContent = D.usuario.nombre + (D.generado ? ' · datos ' + hora(D.generado) : ''); var a = $('app'); a.textContent = ''; VISTAS[S.tab][1]().forEach(function (e) { if (e) a.appendChild(e); });
 }
-function recarga() { return srv('datos', TOK).then(function (j) { D = arma(j); }); }
+/* Lee un archivo publicado: verifica la firma, descifra (AES-CTR) y descomprime (gzip). */
+var LLAVES_ = null;
+function b64u8(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function prepLlaves(b64) {
+  var sub = crypto.subtle, te = new TextEncoder();
+  return sub.importKey('raw', b64u8(b64), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']).then(function (m) {
+    return Promise.all([sub.sign('HMAC', m, te.encode('cifrar')), sub.sign('HMAC', m, te.encode('firmar'))]);
+  }).then(function (k) {
+    return Promise.all([sub.importKey('raw', k[0], {name: 'AES-CTR'}, false, ['decrypt']), sub.importKey('raw', k[1], {name: 'HMAC', hash: 'SHA-256'}, false, ['verify'])]);
+  }).then(function (k) { LLAVES_ = {c: k[0], f: k[1]}; return LLAVES_; });
+}
+function abrirArchivo(buf) {
+  var u = new Uint8Array(buf), cuerpo = u.subarray(0, u.length - 32), firma = u.subarray(u.length - 32);
+  return crypto.subtle.verify('HMAC', LLAVES_.f, firma, cuerpo).then(function (ok) {
+    if (!ok) throw new Error('LLAVE');
+    return crypto.subtle.decrypt({name: 'AES-CTR', counter: cuerpo.slice(0, 16), length: 64}, LLAVES_.c, cuerpo.subarray(16));
+  }).then(function (gz) {
+    return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }).then(JSON.parse);
+}
+
+function hoyPa() { return new Date().toLocaleDateString('en-CA', {timeZone: 'America/Panama'}); }
+function traer(ruta, v) { return fetch(ruta + '?v=' + v).then(function (r) { if (!r.ok) throw new Error('No se pudo leer ' + ruta); return r.arrayBuffer(); }).then(abrirArchivo); }
+/** Meses que hacen falta para mirar "dias" hacia atras (todo = todos). Por defecto, los ultimos 4 meses. */
+function mesesPara(dias) {
+  var ls = Object.keys(IDX.meses).sort(); if (dias === 'todo') return ls;
+  var desde = new Date(Date.now() - (Math.max(+dias || 0, 120)) * 864e5).toISOString().slice(0, 7);
+  return ls.filter(function (m) { return m >= desde; });
+}
+function asegurar(dias) {
+  var falta = mesesPara(dias).filter(function (m) { return !PARTES[m] || PARTES[m].v !== IDX.meses[m].v; });
+  return Promise.all(falta.map(function (m) { return traer('datos/tarifas_' + m + '.bin', IDX.meses[m].v).then(function (o) { PARTES[m] = {v: IDX.meses[m].v, o: o}; }); })).then(function () { return falta.length; });
+}
+function rearma() {
+  var adm = D && D.revisar ? {revisar: D.revisar, atascados: D.atascados, hoja: D.hoja} : {};
+  D = arma(Object.keys(PARTES).sort().map(function (m) { return PARTES[m].o; }), Object.assign({hoy: hoyPa(), usuario: LL.usuario, correos: ENT.correos, entradas: ENT, generado: IDX.generado}, adm));
+}
+/** GitHub Pages tarda ~1 minuto en servir lo recien publicado: espera hasta ver ese sello (maximo 3 min). */
+function esperar(r) {
+  if (!r || !r.generado) return Promise.resolve();
+  avisa('Publicando… aparece en menos de un minuto');
+  return new Promise(function (ok) { var n = 0, t = setInterval(function () { leerIndice().then(function (ix) { if (ix.generado >= r.generado || ++n > 18) { clearInterval(t); ok(); } }, function () { if (++n > 18) { clearInterval(t); ok(); } }); }, 10000); });
+}
+/** Respaldo mientras no haya nada publicado en GitHub: pide los datos al script (lento). */
+function enVivo() {
+  return srv('datos', TOK).then(function (j) { var r = JSON.parse(j); D = arma([{mar: r.mar, aer: r.aer, dic: r.dic}], {hoy: r.hoy, usuario: r.usuario, correos: r.correos, entradas: {c: ['fecha', 'agente', 'asunto', 'estado', 'filas', 'archivo'], f: []}, revisar: r.revisar, atascados: r.atascados, hoja: r.hoja}); return 'vivo'; });
+}
+function leerIndice() { return fetch('datos/indice.json?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('Aún no hay datos publicados.'); return r.json(); }); }
+function recarga() {
+  var paso = LL ? Promise.resolve(LL) : srv('llaveDatos', TOK).then(function (x) { LL = x; guarda('llave', x); return x; });
+  return paso.then(function (x) { return prepLlaves(x.llave); }).then(function () { return leerIndice().catch(function () { return null; }); }).then(function (ix) {
+    if (!ix) return enVivo();
+    IDX = ix; var pe = ENT && ENT.v === ix.entradas.v ? null : traer('datos/entradas.bin', ix.entradas.v).then(function (e) { ENT = e; ENT.v = ix.entradas.v; });
+    return Promise.all([pe, asegurar(S.tab === 'his' ? S.per : 0)]);
+  }).then(function (x) { if (x !== 'vivo') rearma(); }, function (e) { if (/LLAVE/.test(e && e.message)) { LL = null; localStorage.removeItem('ta_llave'); throw new Error('SESION'); } throw e; });
+}
+/** Cada 2 minutos mira si el script publico algo nuevo (solo baja el indice, unos pocos bytes). */
+function vigilar() {
+  setInterval(function () {
+    if (!IDX || document.hidden) return;
+    leerIndice().then(function (ix) {
+      if (ix.generado === IDX.generado) return;
+      var antes = IDX.entradas.n; return recarga().then(function () { pinta(); avisa(ix.entradas.n > antes ? 'Llegaron tarifas nuevas' : 'Datos actualizados'); });
+    }).catch(function () {});
+  }, 120000);
+}
 function falla(e) { if (/SESION/.test(e && e.message)) return entrada(); avisa('No se pudo completar. ' + (e && e.message || 'Revisa tu conexión.')); }
 function entrada(msg) {
   $('nav').hidden = true; $('quien').textContent = ''; var c = h('input', {type: 'password', id: 'clave', autocomplete: 'current-password', required: true}), b = h('button', {cls: 'btn pri'}, 'Entrar');
-  var fm = h('form', {cls: 'entrada', onsubmit: function (e) { e.preventDefault(); b.disabled = true; b.textContent = 'Entrando…'; srv('entrar', c.value).then(function (t) { TOK = t; guarda('tok', t); arranca(); }, function (er) { entrada(er.message.replace(/^\w*Error: /, '')); }); }}, h('h1', {}, 'Entrar'), h('p', {cls: 'nota', style: 'margin-bottom:18px'}, 'Escribe tu clave de acceso.'), msg && h('p', {cls: 'error', role: 'alert'}, msg), h('label', {for: 'clave'}, 'Clave'), c, b);
+  var fm = h('form', {cls: 'entrada', onsubmit: function (e) { e.preventDefault(); b.disabled = true; b.textContent = 'Entrando…'; srv('entrar', c.value).then(function (t) { TOK = t; guarda('tok', t); LL = null; localStorage.removeItem('ta_llave'); arranca(); }, function (er) { entrada(er.message.replace(/^\w*Error: /, '')); }); }}, h('h1', {}, 'Entrar'), h('p', {cls: 'nota', style: 'margin-bottom:18px'}, 'Escribe tu clave de acceso.'), msg && h('p', {cls: 'error', role: 'alert'}, msg), h('label', {for: 'clave'}, 'Clave'), c, b);
   var a = $('app'); a.textContent = ''; a.appendChild(fm); c.focus();
 }
 function arranca() {
@@ -358,7 +453,7 @@ function arranca() {
   recarga().then(pinta, function (e) { if (/SESION/.test(e && e.message)) return entrada(); $('app').textContent = ''; $('app').appendChild(h('div', {cls: 'cargando'}, h('p', {}, 'No se pudieron cargar las tarifas. ' + (e && e.message || '')), h('p', {style: 'margin-top:14px'}, h('button', {cls: 'btn', onclick: arranca}, 'Reintentar')))); });
 }
 var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (D && S.tab === 'his') pinta(); }, 200); });
-arranca();
+arranca(); vigilar();
 </script>
 </body>
 </html>
