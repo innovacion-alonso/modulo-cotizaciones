@@ -3030,6 +3030,7 @@ async function entrarPlataforma(ev){
   try{
     TOK = await api('entrar', document.getElementById('loginClave').value);
     localStorage.setItem('ta_tok', JSON.stringify(TOK));
+    localStorage.removeItem(SK_LLAVE); localStorage.removeItem(SK_REC);
     document.getElementById('loginClave').value = '';
     await arrancarPlataforma();
   }catch(e){
@@ -3043,10 +3044,105 @@ function mostrarLogin(msg){
   setTimeout(()=>document.getElementById('loginClave').focus(), 50);
 }
 function salir(){
-  localStorage.removeItem('ta_tok'); TOK = null;
+  localStorage.removeItem('ta_tok'); localStorage.removeItem(SK_LLAVE); TOK = null;
   document.getElementById('tarifasFrame').removeAttribute('src');
   mostrarLogin();
 }
+
+
+// ── LECTURA INSTANTÁNEA ──
+// Igual que tarifas: el script publica en GitHub archivos cifrados (datos/plat_*.bin) cada vez
+// que alguien guarda; la página los lee como archivos estáticos y los descifra aquí.
+// Solo entrar (una vez) y guardar van al script.
+const SK_LLAVE = 'ta_llave', SK_REC = 'alonso_recientes_v1';
+let LLAVE_P = null, IDX_P = null;
+function b64u8(s){ const b = atob(s), u = new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i] = b.charCodeAt(i); return u; }
+async function prepLlaves(b64){
+  const sub = crypto.subtle, te = new TextEncoder();
+  const m = await sub.importKey('raw', b64u8(b64), {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
+  const [a, b] = await Promise.all([sub.sign('HMAC', m, te.encode('cifrar')), sub.sign('HMAC', m, te.encode('firmar'))]);
+  const [c, f] = await Promise.all([sub.importKey('raw', a, {name:'AES-CTR'}, false, ['decrypt']), sub.importKey('raw', b, {name:'HMAC', hash:'SHA-256'}, false, ['verify'])]);
+  return {c, f};
+}
+async function abrirArchivo(buf, k){
+  const u = new Uint8Array(buf), cuerpo = u.subarray(0, u.length-32), firma = u.subarray(u.length-32);
+  if(!await crypto.subtle.verify('HMAC', k.f, firma, cuerpo)) throw new Error('LLAVE');
+  const gz = await crypto.subtle.decrypt({name:'AES-CTR', counter: cuerpo.slice(0,16), length:64}, k.c, cuerpo.subarray(16));
+  return JSON.parse(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+}
+function leerIndiceP(){ return fetch('datos/indice.json?t=' + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null); }
+function bajarP(parte, v){ return fetch('datos/plat_' + parte + '.bin?v=' + v).then(r => { if(!r.ok) throw new Error('No se pudo leer ' + parte); return r.arrayBuffer(); }); }
+async function llaveP(nueva){
+  let x = null; try{ x = JSON.parse(localStorage.getItem(SK_LLAVE)); }catch{}
+  if(nueva || !x || !x.llave){ x = await api('llaveDatos', TOK); localStorage.setItem(SK_LLAVE, JSON.stringify(x)); }
+  return x;
+}
+/** Devuelve lo mismo que api('cargar'), pero desde los archivos publicados (sin consultar Sheets). */
+async function cargarDatos(){
+  const pIdx = leerIndiceP();                       // en paralelo con la llave
+  let ll = await llaveP(false);
+  const ix = await pIdx;
+  if(!ix || !ix.plat || !ix.plat.operacion) return api('cargar', TOK);   // aún no publicado: lectura directa
+  const partes = ['catalogo','operacion','historico'], bufs = await Promise.all(partes.map(p => bajarP(p, ix.plat[p].v)));
+  let k = await prepLlaves(ll.llave), objs;
+  try{ objs = await Promise.all(bufs.map(b => abrirArchivo(b, k))); }
+  catch(e){
+    if(!/LLAVE/.test(e.message)) throw e;          // la llave cambió (rotarLlave): se pide de nuevo
+    ll = await llaveP(true); k = await prepLlaves(ll.llave); objs = await Promise.all(bufs.map(b => abrirArchivo(b, k)));
+  }
+  IDX_P = ix;
+  const d = Object.assign({usuario: ll.usuario}, objs[0], objs[1], objs[2]);
+  aplicarRecientes(d, ix.plat);
+  return d;
+}
+// Lo guardado en los últimos minutos puede no estar aún en el archivo publicado: se aplica encima.
+function leerRec(){ try{ return JSON.parse(localStorage.getItem(SK_REC))||[]; }catch{ return []; } }
+function anotarRec(op, t){
+  if(!t) return;
+  const lim = Date.now() - 864e5, r = leerRec().filter(x => Date.parse(x.t) > lim);
+  r.push({col: op.col, put: op.put, del: op.del, t}); localStorage.setItem(SK_REC, JSON.stringify(r));
+}
+function aplicarOp(d, op){
+  const put = op.put||[], del = (op.del||[]).map(String);
+  if(op.col==='empresa' || op.col==='cargos'){ d[op.col] = d[op.col]||{}; put.forEach(x => d[op.col][x.id] = x.data); del.forEach(id => delete d[op.col][id]); return; }
+  if(op.col==='contactos'){
+    d.contactos = d.contactos||{shippers:{}, consignees:{}};
+    const parte = id => { const i = id.indexOf('|'); return [id.slice(0,i), id.slice(i+1)]; };
+    put.forEach(x => { const [t,k] = parte(String(x.id)); (d.contactos[t] = d.contactos[t]||{})[k] = x.data; });
+    del.forEach(id => { const [t,k] = parte(id); if(d.contactos[t]) delete d.contactos[t][k]; });
+    return;
+  }
+  const m = mapa(op.col, d[op.col]||[]);
+  put.forEach(x => m[String(x.id)] = x.data); del.forEach(id => delete m[id]);
+  d[op.col] = Object.values(m);
+}
+function aplicarRecientes(d, plat){
+  const g = c => ((c==='empresa'||c==='cargos') ? plat.catalogo : plat.operacion).g || '';
+  leerRec().forEach(op => { if(op.t > g(op.col)) aplicarOp(d, op); });
+  leerPend().forEach(op => aplicarOp(d, op));
+}
+function aplicarDatos(d){
+  COMPANY_CLIENTS = d.empresa || {};
+  NAVIERA_CHARGES = d.cargos || {};
+  localStorage.setItem(SK, JSON.stringify(d.routings||[]));
+  localStorage.setItem(SK_COT, JSON.stringify(d.cotizaciones||[]));
+  localStorage.setItem(SK_CONTACTS, JSON.stringify(d.contactos||{shippers:{},consignees:{}}));
+  SNAP.routings = mapa('routings', d.routings||[]);
+  SNAP.cotizaciones = mapa('cotizaciones', d.cotizaciones||[]);
+  SNAP.contactos = mapa('contactos', d.contactos||{});
+  if(typeof HISTORICO !== 'undefined' && d.historico) HISTORICO = d.historico;
+}
+// Cada 2 minutos mira el índice (pocos bytes); si otro usuario guardó, refresca las listas.
+setInterval(async () => {
+  if(!IDX_P || document.hidden || leerPend().length || !TOK) return;
+  const ix = await leerIndiceP();
+  if(!ix || !ix.plat || ['catalogo','operacion','historico'].every(p => ix.plat[p] && IDX_P.plat[p] && ix.plat[p].v === IDX_P.plat[p].v)) return;
+  try{
+    const d = await cargarDatos(); aplicarDatos(d);
+    ['initDataLists','renderCotizaciones','renderBitacora','renderClientes','renderDashboard','pintarHistorial'].forEach(f => { try{ if(typeof window[f]==='function') window[f](); }catch{} });
+    showBanner('Datos actualizados con lo último guardado por el equipo.', 'ok');
+  }catch(e){ console.log('refresco', e); }
+}, 120000);
 
 // ── CARGA INICIAL ──
 let iniciada = false;
@@ -3055,16 +3151,9 @@ async function arrancarPlataforma(){
   if(!TOK){ mostrarLogin(); return; }
   o.classList.add('visible','cargando');
   try{
-    const d = await api('cargar', TOK);
+    const d = await cargarDatos();
     USUARIO = d.usuario;
-    COMPANY_CLIENTS = d.empresa || {};
-    NAVIERA_CHARGES = d.cargos || {};
-    localStorage.setItem(SK, JSON.stringify(d.routings||[]));
-    localStorage.setItem(SK_COT, JSON.stringify(d.cotizaciones||[]));
-    localStorage.setItem(SK_CONTACTS, JSON.stringify(d.contactos||{shippers:{},consignees:{}}));
-    SNAP.routings = mapa('routings', d.routings||[]);
-    SNAP.cotizaciones = mapa('cotizaciones', d.cotizaciones||[]);
-    SNAP.contactos = mapa('contactos', d.contactos||{});
+    aplicarDatos(d);
     o.classList.remove('visible','cargando');
     document.getElementById('usuarioNombre').textContent = USUARIO.nombre;
     if(!iniciada){ iniciada = true; window.__appInit(); initCotizacion(); }
@@ -3073,7 +3162,7 @@ async function arrancarPlataforma(){
     renderCotizaciones();
     enviarPendientes();
   }catch(e){
-    if(esSesion(e)){ localStorage.removeItem('ta_tok'); TOK=null; mostrarLogin('Tu sesión venció. Entra de nuevo.'); return; }
+    if(esSesion(e)){ localStorage.removeItem('ta_tok'); localStorage.removeItem(SK_LLAVE); TOK=null; mostrarLogin('Tu sesión venció. Entra de nuevo.'); return; }
     o.classList.remove('cargando');
     o.classList.add('visible');
     document.getElementById('loginError').textContent = 'No se pudieron cargar los datos: ' + (e.message||e) + '. Revisa tu conexión y vuelve a entrar.';
@@ -3109,7 +3198,8 @@ async function enviarPendientes(){
     let p = leerPend();
     while(p.length){
       const op = p[0];
-      await api('guardar', TOK, op.col, op.put, op.del);
+      const res = await api('guardar', TOK, op.col, op.put, op.del);
+      anotarRec(op, res && res.ahora);
       p = leerPend(); p.shift(); guardarPend(p);
     }
   }catch(e){
@@ -3515,7 +3605,7 @@ async function importarPlantilla(input){
     if(!confirm('Encontré ' + recs.length + ' cotizaciones en ' + wb.SheetNames.length + ' hojas. ¿Reemplazar el histórico del Excel con este archivo?')){ est.textContent=''; return; }
     for(let i=0; i<recs.length; i+=250){
       est.textContent = 'Subiendo ' + Math.min(i+250, recs.length) + ' de ' + recs.length + '…';
-      await api('historico', TOK, recs.slice(i, i+250), i===0);
+      await api('historico', TOK, recs.slice(i, i+250), i===0, i+250>=recs.length);
     }
     HISTORICO = recs;
     est.textContent = 'Listo: ' + recs.length + ' cotizaciones del Excel cargadas.';
