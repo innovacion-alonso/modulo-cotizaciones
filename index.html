@@ -3424,6 +3424,7 @@ function usarTarifa(tipo, x, ex){
     document.getElementById('qtFuente').textContent = `Tarifa de ${x.agente}${x.naviera?' con '+x.naviera:''}, ${x.pol} → ${x.pod}, ${x.equipo}: costo USD ${x.total_usd} (flete ${x.of_usd||0} + profit share ${x.ps_usd||0}${x.recargo_usd?' + recargos '+x.recargo_usd:''}). Cotizada el ${x.fecha}, vigencia ${x.desde||'?'} a ${x.hasta||'sin fecha'}.`;
   }
   const hasta = x.hasta; if(hasta) set('qtValidez', hasta);
+  if(ex.margen!=null && ex.margen!==''){ set('qtMargen', ex.margen); document.getElementById('qtFuente').textContent += ` Ganancia sugerida en Tarifas > Margen: USD ${ex.margen} por contenedor.`; }
   aplicarFlete(true);
   if(tipo!=='aereo') agregarGastosNaviera(true);
   showBanner('Tarifa cargada. Revisa la ganancia y completa los datos del cliente.');

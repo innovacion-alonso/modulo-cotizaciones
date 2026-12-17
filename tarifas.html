@@ -217,6 +217,87 @@ function matriz() {
     })))));
 }
 
+
+// ---------- 1b. margen: cuánto se vendió antes contra lo que cuesta hoy ----------
+var HIST = null;
+function sinAc(s) { return String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function podH(s) { var n = sinAc(s); if (/MANZA|MIT\b/.test(n)) return 'Manzanillo (MIT)'; if (/CFZ|FREE ZONE|ZONA LIBRE|^COLON/.test(n)) return 'Colon Free Zone'; if (/CRISTOBAL|CCT/.test(n)) return 'Cristobal (CCT)'; if (/BALBOA/.test(n)) return 'Balboa'; if (/RODMAN/.test(n)) return 'Rodman'; return ''; }
+function eqH(s) { var n = sinAc(s); if (/RF|REEFER|OPEN|FLAT|OT\b/.test(n) && !/NOR/.test(n)) return ''; if (/40/.test(n) && /HC|HQ|HIGH/.test(n)) return '40HQ'; if (/40/.test(n) && /NOR/.test(n)) return '40NOR'; if (/20/.test(n)) return '20GP'; return ''; }
+var ALIAS_ZONA = {YANTIAN: 'SHENZHEN', SHEKOU: 'SHENZHEN', CHIWAN: 'SHENZHEN', NANSHA: 'GUANGZHOU', HUANGPU: 'GUANGZHOU', SHANGAI: 'SHANGHAI'};
+function polH(s) { var n = sinAc(s).split(' ')[0]; return ALIAS_ZONA[n] || n; }
+/** Cotizaciones del Excel con flete marítimo por contenedor: {fecha, cliente, zona, pod, eq, venta, allin}. */
+function ventasH() {
+  if (ventasH.c) return ventasH.c;
+  var out = [];
+  (HIST || []).forEach(function (q) {
+    var pod = podH(q.pod), eq = eqH(q.type); if (!pod || !eq || !q.fecha) return;
+    (q.items || []).forEach(function (i) { var c = sinAc(i.carrier); if (!/^FLETE MARITIMO/.test(c) || /LCL/.test(c) || !(+i.tarif > 0)) return;
+      out.push({fecha: q.fecha, cliente: q.cliente || '', hoja: q.num, zona: polH(q.pol), pol: q.pol, pod: pod, eq: eq, venta: +i.tarif, allin: /ALL IN/.test(c)}); });
+  });
+  // cotizaciones hechas en la plataforma: ahí el costo y la ganancia quedaron guardados tal cual
+  var plat = []; try { plat = JSON.parse(localStorage.getItem('alonso_cotizaciones_v1')) || []; } catch (e) {}
+  plat.forEach(function (q) { var c = q.costo || {}, pod = podH(q.pod), eq = eqH(q.type); if (!pod || !eq || c.margen === '' || c.margen == null || !q.fecha) return;
+    var costo = (+c.flete || 0) + (+c.ps || 0) + (+c.recargo || 0); if (!costo) return;
+    out.push({fecha: String(q.fecha).slice(0, 10), cliente: q.cliente || '', hoja: q.num, zona: polH(q.pol), pol: q.pol, pod: pod, eq: eq, venta: costo + (+c.margen), costoFijo: costo, plat: true}); });
+  return (ventasH.c = out);
+}
+/** Costo más bajo recibido para esa ruta en las 3 semanas anteriores a la fecha (lo que había cuando se cotizó). */
+function costoEn(zona, pod, eq, fecha) {
+  var d = dia(fecha), m = null;
+  D.mar.forEach(function (x) { if (!x.total_usd || x.volumen || x.pod !== pod || x.equipo !== eq || sinAc(x.zona_pol).split(' ')[0] !== zona) return; var e = d - dia(x.fecha); if (e < 0 || e > 21) return; if (!m || x.total_usd < m.total_usd) m = x; });
+  return m;
+}
+function cuantil(v, q) { if (!v.length) return null; var a = v.slice().sort(function (x, y) { return x - y; }), i = (a.length - 1) * q, b = Math.floor(i); return a[b] + (a[Math.min(b + 1, a.length - 1)] - a[b]) * (i - b); }
+function vistaMar() {
+  var out = [h('h1', {}, 'Margen: ' + S.zona + ' a ' + npod(S.pod)), h('p', {cls: 'nota'}, 'Compara lo que Alonso vendió antes en esta ruta (cotizaciones del Excel y de la plataforma) contra lo que costaba el flete esa misma semana. La diferencia es la ganancia que se ha usado. Con eso se sugiere cuánto marginar hoy.'),
+    h('div', {cls: 'filtros'}, selRuta(pinta))];
+  if (!HIST) {
+    if (IDX && IDX.plat && IDX.plat.historico) traer('datos/plat_historico.bin', IDX.plat.historico.v).then(function (o) { HIST = o.historico || []; ventasH.c = null; if (S.tab === 'mar') pinta(); }, falla);
+    else HIST = [];
+    if (!HIST) return out.concat(h('div', {cls: 'cargando'}, 'Leyendo las cotizaciones del Excel…'));
+  }
+  var z = sinAc(S.zona).split(' ')[0], hace = new Date((dia(D.hoy) - 365) * 864e5).toISOString().slice(0, 10);
+  var todas = ventasH().filter(function (v) { return v.pod === S.pod && v.eq === S.eq && !v.allin; });
+  var ruta = todas.filter(function (v) { return v.zona === z; }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
+  ruta.forEach(function (v) { if (v.plat) { v.costo = v.costoFijo; v.margen = v.venta - v.costoFijo; v.prov = 'guardado en la cotización'; return; } var c = costoEn(z, S.pod, S.eq, v.fecha); v.costo = c ? c.total_usd : null; v.margen = c ? v.venta - c.total_usd : null; v.prov = c ? c.agente : ''; });
+  // margen típico: primero esta ruta; si hay pocos casos, todas las rutas de China a este puerto con este equipo
+  var conM = ruta.filter(function (v) { return v.margen !== null; }), base = 'esta ruta';
+  if (conM.length < 3) { conM = todas.filter(function (v) { if (v.zona === z && v.margen !== undefined) return v.margen !== null; if (v.plat) { v.costo = v.costoFijo; v.margen = v.venta - v.costoFijo; return true; } var c = costoEn(v.zona, S.pod, S.eq, v.fecha); v.costo = c ? c.total_usd : null; v.margen = c ? v.venta - c.total_usd : null; return v.margen !== null; }); base = 'todas las rutas de China a ' + npod(S.pod); }
+  var ms = conM.map(function (v) { return v.margen; }), med = cuantil(ms, .5), p25 = cuantil(ms, .25), p75 = cuantil(ms, .75);
+  var ventas12 = ruta.filter(function (v) { return v.fecha >= hace; }).map(function (v) { return v.venta; }), vmed = cuantil(ventas12, .5);
+  var vig = deRuta(S.zona, S.pod, S.eq).filter(function (x) { return x.est === 'vigente' && x.total_usd; }), mejor = minDe(vig, function (x) { return x.total_usd; });
+  var gan = S.gan !== undefined && S.gan !== '' ? +S.gan : (med !== null ? Math.round(med / 5) * 5 : null);
+  // tarjeta principal
+  var inp = h('input', {type: 'number', step: '5', value: gan === null ? '' : gan, style: 'width:120px', oninput: function () { S.gan = this.value; var g = +this.value || 0; tot.textContent = mejor ? usd(mejor.total_usd + g) : '—'; pct.textContent = mejor && g ? Math.round(g / (mejor.total_usd + g) * 100) + '% de la venta' : ''; }});
+  var tot = h('div', {cls: 'cifra'}, mejor && gan !== null ? usd(mejor.total_usd + gan) : '—'), pct = h('small', {}, mejor && gan ? Math.round(gan / (mejor.total_usd + gan) * 100) + '% de la venta' : '');
+  out.push(h('div', {cls: 'mejor'}, h('div', {}, h('div', {cls: 'nota'}, 'Venta sugerida del flete'), tot, pct),
+    h('dl', {}, [['Costo vigente más bajo', mejor ? usd(mejor.total_usd) + ' (' + mejor.agente + ')' : 'sin tarifa vigente'],
+      ['Ganancia típica', med !== null ? usd(med) + ' por contenedor' : 'sin datos'], ['Rango usado', p25 !== null ? usd(p25) + ' a ' + usd(p75) : '—'], ['Base', conM.length + ' cotizaciones de ' + base],
+      ['Venta habitual (12 meses)', vmed !== null ? usd(vmed) + ' · ' + ventas12.length + ' cotizaciones' : 'sin cotizaciones en esta ruta']].map(function (d) { return h('div', {}, h('dt', {}, d[0]), h('dd', {}, d[1])); })),
+    h('div', {}, campo('Ganancia por contenedor (USD)', inp), mejor && EMB ? h('button', {cls: 'btn pri chico', style: 'margin-top:6px', onclick: function () { usar('maritimo', mejor, {zona: S.zona, pod: S.pod, eq: S.eq, margen: +inp.value || 0}); }}, 'Cotizar con esta ganancia') : null)));
+  if (med !== null && mejor && vmed !== null && mejor.total_usd + med > vmed * 1.15) out.push(h('p', {cls: 'nota', style: 'margin-bottom:12px'}, '⚠ Con la ganancia típica, la venta queda más de 15% por encima de lo que se ha vendido en esta ruta en el último año. Puede que el cliente lo note.'));
+  // gráfica: costo del mercado y ventas en el tiempo
+  var cost = {}; D.mar.forEach(function (x) { if (x.total_usd && !x.volumen && x.pod === S.pod && x.equipo === S.eq && sinAc(x.zona_pol).split(' ')[0] === z && (!cost[x.fecha] || x.total_usd < cost[x.fecha].total_usd)) cost[x.fecha] = {fecha: x.fecha, total_usd: x.total_usd, naviera: x.agente}; });
+  var desdeG = Object.keys(cost).sort()[0] || D.hoy, vend = ruta.filter(function (v) { return v.fecha >= desdeG; }).map(function (v) { return {fecha: v.fecha, total_usd: v.venta, naviera: v.cliente}; }).reverse();
+  var series = [{a: 'Costo más bajo del día', p: Object.keys(cost).sort().map(function (k) { return cost[k]; })}].concat(vend.length ? [{a: 'Venta cotizada', p: vend}] : []);
+  if (series[0].p.length) out.push(h('section', {}, h('h2', {}, 'Costo y venta en el tiempo'), h('p', {cls: 'nota', style: 'margin-bottom:12px'}, 'Hay costos desde ' + f(desdeG) + ', que es cuando empezaron a llegar los correos de tarifas al sistema.'), grafica(series)));
+  // tabla de cotizaciones de la ruta
+  if (ruta.length) out.push(h('section', {}, h('h2', {}, 'Cotizaciones anteriores en esta ruta'), h('p', {cls: 'nota', style: 'margin-bottom:12px'}, ruta.length + ' cotizaciones. El costo es el más bajo recibido en las 3 semanas anteriores; solo existe desde que llegan correos al sistema.'),
+    h('div', {cls: 'tabla'}, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Fecha'), h('th', {}, 'Cliente'), h('th', {cls: 'n'}, 'Venta flete'), h('th', {cls: 'n'}, 'Costo esa semana'), h('th', {cls: 'n'}, 'Ganancia'))),
+      h('tbody', {}, ruta.slice(0, 40).map(function (v) { return h('tr', {}, h('td', {}, v.fecha), h('td', {}, h('strong', {}, v.cliente), h('small', {}, (v.plat ? 'Plataforma ' : 'Hoja ') + v.hoja + ' · ' + v.pol)), h('td', {cls: 'n'}, usd(v.venta)), h('td', {cls: 'n'}, v.costo ? usd(v.costo) : '—', v.prov && h('small', {}, v.prov)), h('td', {cls: 'n'}, v.margen !== null ? (v.margen < 0 ? '−' : '') + usd(Math.abs(v.margen)) : '—')); }))))));
+  else out.push(h('div', {cls: 'tabla vacio'}, 'No hay cotizaciones del Excel desde ' + S.zona + ' a ' + npod(S.pod) + ' con este equipo.'));
+  out.push(resumenMargen());
+  return out;
+}
+/** Todas las rutas a Panamá: ganancia que se ha usado, para comparar. */
+function resumenMargen() {
+  var g = {}; ventasH().forEach(function (v) { if (v.allin) return; var c = v.plat ? {total_usd: v.costoFijo} : costoEn(v.zona, v.pod, v.eq, v.fecha); if (!c) return; var k = v.zona + '|' + v.pod + '|' + v.eq; (g[k] = g[k] || []).push({m: v.venta - c.total_usd, v: v.venta, c: c.total_usd}); });
+  var ks = Object.keys(g).sort(function (a, b) { return g[b].length - g[a].length; }); if (!ks.length) return null;
+  return h('section', {}, h('h2', {}, 'Ganancia usada por ruta'), h('p', {cls: 'nota', style: 'margin-bottom:12px'}, 'Cotizaciones del Excel que coinciden con una tarifa recibida esa semana, más las de la plataforma, donde el costo quedó guardado.'),
+    h('div', {cls: 'tabla'}, h('table', {}, h('thead', {}, h('tr', {}, ['Ruta', 'Equipo', 'Cotizaciones', 'Venta típica', 'Costo típico', 'Ganancia típica', 'Rango'].map(function (c, i) { return h('th', {cls: i > 1 ? 'n' : ''}, c); }))),
+      h('tbody', {}, ks.map(function (k) { var p = k.split('|'), a = g[k], m = a.map(function (x) { return x.m; }); return h('tr', {}, h('td', {}, p[0].charAt(0) + p[0].slice(1).toLowerCase() + ' a ' + npod(p[1])), h('td', {}, NEQ[p[2]] || p[2]), h('td', {cls: 'n'}, a.length), h('td', {cls: 'n'}, usd(cuantil(a.map(function (x) { return x.v; }), .5))), h('td', {cls: 'n'}, usd(cuantil(a.map(function (x) { return x.c; }), .5))), h('td', {cls: 'n'}, h('strong', {}, usd(cuantil(m, .5)))), h('td', {cls: 'n'}, usd(cuantil(m, .25)) + ' a ' + usd(cuantil(m, .75)))); })))));
+}
+
 // ---------- 2. aereo ----------
 var CORTES = [45, 100, 300, 500, 1000];
 /** Cobro aereo: el mayor entre peso real y volumetrico (1 m3 = 167 kg); a veces conviene pagar el rango siguiente. */
@@ -369,7 +450,7 @@ function vistaAdm() {
 }
 
 // ---------- arranque ----------
-var VISTAS = {ent: ['Entrada de tarifas', vistaEnt], vig: ['Tarifas vigentes', vistaVig], aer: ['Aéreo', vistaAer], his: ['Histórico', vistaHis], car: ['Cargar correos', vistaCar], adm: ['Administración', vistaAdm]};
+var VISTAS = {ent: ['Entrada de tarifas', vistaEnt], vig: ['Tarifas vigentes', vistaVig], mar: ['Margen', vistaMar], aer: ['Aéreo', vistaAer], his: ['Histórico', vistaHis], car: ['Cargar correos', vistaCar], adm: ['Administración', vistaAdm]};
 function ir(t) { S.tab = t; recuerda(); pinta(); window.scrollTo(0, 0); }
 function pinta() {
   if (S.tab === 'adm' && !D.usuario.admin || !VISTAS[S.tab]) S.tab = 'vig';
