@@ -465,6 +465,13 @@ canvas{max-height:250px;}
 .video-caja{background:#0b1f3a;border-radius:10px;padding:12px;width:min(1100px,96vw)}
 .video-top{display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:8px}
 .video-caja video{width:100%;border-radius:6px;background:#000}
+
+/* menú como flujo: pasos numerados */
+.tabs{overflow-x:auto}
+.tab.paso{padding:10px 13px;white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
+.tab.paso b{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;background:rgba(255,255,255,.14);color:rgba(255,255,255,.8);font-size:11px;font-weight:700}
+.tab.paso.active b{background:#8cb414;color:#fff}
+.tab:not(.paso){margin-left:auto;padding:10px 14px}
 </style>
 </head>
 <body>
@@ -481,12 +488,14 @@ canvas{max-height:250px;}
 <!-- TABS -->
 <div class="tabs" style="justify-content:space-between;">
   <div style="display:flex;">
-    <button class="tab active" data-tab="form" onclick="showPage('form',this)">Routing</button>
-    <button class="tab" data-tab="tarifas" onclick="showPage('tarifas',this)">Tarifas</button>
-    <button class="tab" data-tab="cotizacion" onclick="showPage('cotizacion',this)">Cotización</button>
-    <button class="tab" data-tab="bitacora" onclick="showPage('bitacora',this)">Registros</button>
+    <button class="tab paso" data-tab="tarifas" data-sub="ent" onclick="irPaso('tarifas','ent',this)"><b>1</b>Entrada de tarifas</button>
+    <button class="tab paso" data-tab="tarifas" data-sub="vig" onclick="irPaso('tarifas','vig',this)"><b>2</b>Tarifas</button>
+    <button class="tab paso" data-tab="tarifas" data-sub="mar" onclick="irPaso('tarifas','mar',this)"><b>3</b>Margen</button>
+    <button class="tab paso" data-tab="cotizacion" onclick="showPage('cotizacion',this)"><b>4</b>Cotización</button>
+    <button class="tab paso active" data-tab="form" onclick="showPage('form',this)"><b>5</b>Routing y operaciones</button>
+    <button class="tab paso" data-tab="bitacora" onclick="showPage('bitacora',this)"><b>6</b>Registros</button>
+    <button class="tab paso" data-tab="dashboard" onclick="showPage('dashboard',this)"><b>7</b>Dashboard</button>
     <button class="tab" data-tab="clientes" onclick="showPage('clientes',this)">Datos</button>
-    <button class="tab" data-tab="dashboard" onclick="showPage('dashboard',this)">Dashboard</button>
   </div>
   <div style="display:flex;align-items:center;padding-right:4px;">
     <button id="btnNuevoRouting" onclick="nuevoRoutingAndGo()" style="font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;background:rgba(255,255,255,.15);border:1.5px solid rgba(255,255,255,.3);color:#fff;padding:5px 18px;border-radius:5px;cursor:pointer;transition:all .15s;" onmouseover="this.style.background='rgba(255,255,255,.28)'" onmouseout="this.style.background='rgba(255,255,255,.15)'">+ Nuevo Routing</button>
@@ -3156,7 +3165,7 @@ async function arrancarPlataforma(){
     aplicarDatos(d);
     o.classList.remove('visible','cargando');
     document.getElementById('usuarioNombre').textContent = USUARIO.nombre;
-    if(!iniciada){ iniciada = true; window.__appInit(); initCotizacion(); }
+    if(!iniciada){ iniciada = true; window.__appInit(); initCotizacion(); setTimeout(()=>irPaso('tarifas','ent'), 0); }
     else { initDataLists(); }
     nuevaCotizacion(true);
     renderCotizaciones();
@@ -3244,8 +3253,18 @@ showPage = function(id, btn){
   return _showPage(id, btn);
 };
 function irTab(id){
+  if(id==='tarifas') return irPaso('tarifas','vig');
   const btn = document.querySelector('.tab[data-tab="'+id+'"]');
   showPage(id, btn);
+  window.scrollTo({top:0});
+}
+// Pasos 1 a 3 viven dentro de Tarifas: se abre la sección que corresponde
+function irPaso(id, sub, btn){
+  btn = btn || document.querySelector('.tab[data-sub="'+sub+'"]');
+  try{ const s = JSON.parse(localStorage.getItem('ta_sel')||'{}'); s.tab = sub; localStorage.setItem('ta_sel', JSON.stringify(s)); }catch{}
+  showPage(id, btn);
+  const fr = document.getElementById('tarifasFrame');
+  if(fr && fr.contentWindow) fr.contentWindow.postMessage({app:'alonso', ir: sub}, location.origin);
   window.scrollTo({top:0});
 }
 

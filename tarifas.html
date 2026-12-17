@@ -452,9 +452,11 @@ function vistaAdm() {
 // ---------- arranque ----------
 var VISTAS = {ent: ['Entrada de tarifas', vistaEnt], vig: ['Tarifas vigentes', vistaVig], mar: ['Margen', vistaMar], aer: ['Aéreo', vistaAer], his: ['Histórico', vistaHis], car: ['Cargar correos', vistaCar], adm: ['Administración', vistaAdm]};
 function ir(t) { S.tab = t; recuerda(); pinta(); window.scrollTo(0, 0); }
+// La plataforma manda el paso (1 Entrada, 2 Tarifas, 3 Margen) desde su menú de arriba
+window.addEventListener('message', function (e) { var d = e.data; if (e.origin !== location.origin || !d || d.app !== 'alonso' || !d.ir || !VISTAS[d.ir]) return; S.tab = d.ir; recuerda(); if (D) pinta(); window.scrollTo(0, 0); });
 function pinta() {
   if (S.tab === 'adm' && !D.usuario.admin || !VISTAS[S.tab]) S.tab = 'vig';
-  var n = $('nav'); n.hidden = false; n.textContent = ''; Object.keys(VISTAS).forEach(function (k) { if (k !== 'adm' || D.usuario.admin) n.appendChild(h('button', {role: 'tab', 'aria-selected': String(k === S.tab), onclick: function () { ir(k); }}, VISTAS[k][0])); });
+  var n = $('nav'); n.hidden = false; n.textContent = ''; Object.keys(VISTAS).forEach(function (k) { if (EMB && (k === 'ent' || k === 'mar')) return; if (k !== 'adm' || D.usuario.admin) n.appendChild(h('button', {role: 'tab', 'aria-selected': String(k === S.tab), onclick: function () { ir(k); }}, VISTAS[k][0])); });
   $('quien').textContent = D.usuario.nombre + (D.generado ? ' · datos ' + hora(D.generado) : ''); var a = $('app'); a.textContent = ''; VISTAS[S.tab][1]().forEach(function (e) { if (e) a.appendChild(e); });
 }
 /* Lee un archivo publicado: verifica la firma, descifra (AES-CTR) y descomprime (gzip). */
