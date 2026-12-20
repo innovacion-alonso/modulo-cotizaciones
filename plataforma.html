@@ -329,7 +329,7 @@ const PALETA=['#0a0f9e','#00b7d1','#7da512','#f08a72','#8a5cd6','#e6a817','#2a31
 const AGC={};const colAg=a=>AGC[a]||(AGC[a]=PALETA[Object.keys(AGC).length%PALETA.length]);
 const ALIAS_ZONA={YANTIAN:'SHENZHEN',SHEKOU:'SHENZHEN',CHIWAN:'SHENZHEN',NANSHA:'GUANGZHOU',HUANGPU:'GUANGZHOU',SHANGAI:'SHANGHAI',XINGANG:'TIANJIN'};
 const zk=s=>{const n=sinAc(s).split(' ')[0];return ALIAS_ZONA[n]||n};
-const podH=s=>{const n=sinAc(s);if(/MANZA|MIT\b/.test(n))return 'Manzanillo (MIT)';if(/CFZ|FREE ZONE|ZONA LIBRE|^COLON/.test(n))return 'Colon Free Zone';if(/CRISTOBAL|CCT/.test(n))return 'Cristobal (CCT)';if(/BALBOA/.test(n))return 'Balboa';if(/RODMAN/.test(n))return 'Rodman';return ''};
+const podH=s=>{const n=sinAc(s);if(/MANZA|MIT\b/.test(n))return 'Manzanillo (MIT)';if(/CFZ|FREE ZONE|ZONA LIBRE|^COLON/.test(n))return 'Colon Free Zone';if(/CRISTOBAL|CCT/.test(n))return 'Cristobal (CCT)';if(/BALBOA/.test(n))return 'Balboa';if(/RODMAN|RODAMN/.test(n))return 'Rodman';return ''};
 const eqH=s=>{const n=sinAc(s);if(/RF|REEFER|OPEN|FLAT|OT\b/.test(n)&&!/NOR/.test(n))return '';if(/40/.test(n)&&/HC|HQ|HIGH/.test(n))return '40HQ';if(/40/.test(n)&&/NOR/.test(n))return '40NOR';if(/20/.test(n))return '20GP';return ''};
 const ttN=s=>{const m=String(s??'').match(/\d+/);return m?+m[0]:null};
 
@@ -377,6 +377,7 @@ function arma(partes){
   partes.forEach(p=>{r.mar=r.mar.concat(tabla(p.mar,p.dic))});
   r.mar=r.mar.filter(x=>x.fecha);
   r.mar.forEach(x=>{
+    if(PANAMA.indexOf(x.pod)<0&&podH(x.pod))x.pod=podH(x.pod);
     if(PANAMA.indexOf(x.pod)<0){const p=String(x.pod||'').split(/,(?! VE)/)[0].trim().toLowerCase();x.pod=p.replace(/(^|[\s(])([a-zñ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/ Ve$/,' VE')}
     if(x.naviera==='No indicada')x.naviera='';
     x.total_usd=+x.total_usd||((+x.of_usd||0)+(+x.ps_usd||0)+(+x.recargo_usd||0));
