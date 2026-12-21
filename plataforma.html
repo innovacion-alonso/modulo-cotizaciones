@@ -174,6 +174,9 @@ svg text{font-family:Inter,sans-serif}
 details summary{cursor:pointer;padding:6px 0}
 .leaflet-container{background:#cfe8f3}
 .marca{display:flex;align-items:center;gap:12px}.marca img{height:38px;width:auto;background:#fff;padding:6px 12px;border-radius:12px;display:block}.marca span{font-size:20px}
+.range::before{content:"";position:absolute;left:0;right:0;top:18px;height:4px;border-radius:2px;background:#eef1f8}.range.conab{margin-bottom:26px}.range .lab.ab{top:44px}.range .me{z-index:2}
+.leyenda{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 6px;color:var(--mut)}.leyenda b{color:var(--ink,#1a2340);margin-right:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px}.dot.az{background:var(--azul)}.dot.ci{background:var(--cian)}.dot.ba{background:var(--pCianS)}
 @media(max-width:600px){.marca img{height:30px;padding:4px 8px}.marca span{font-size:17px}}
 .g2w{grid-template-columns:repeat(auto-fit,minmax(min(560px,100%),1fr))}
 </style>
@@ -628,20 +631,31 @@ function casosMargen(){if(CASOS)return CASOS;const c=[];
   return CASOS=c}
 function refMargen(q){const c=casosMargen(),k=sinAc(q.cli),z=zk(q.pol),st=a=>{const v=a.map(x=>x.m);return {n:v.length,min:cuantil(v,.1),med:cuantil(v,.5),max:cuantil(v,.9)}};
   return {cli:st(c.filter(x=>x.cli===k&&x.z===z&&x.pod===q.pod&&x.eq===q.eq)),ruta:st(c.filter(x=>x.z===z&&x.pod===q.pod&&x.eq===q.eq)),dest:st(c.filter(x=>x.pod===q.pod&&x.eq===q.eq))}}
+const casosTxt=n=>n===1?'1 caso':n+' casos';
+function escalaM(m){const pad=Math.max(150,(m.max-m.min)*.6,Math.abs(m.med)*.25),lo=m.min-pad,hi=m.max+pad;return v=>Math.max(2,Math.min(98,(v-lo)/(hi-lo)*100))}
+function msgRango(m,mg){if(mg===''||mg==null||isNaN(mg))return '';
+  if(m.n<3)return `<span class="chip new">Solo ${casosTxt(m.n)} comparable${m.n===1?'':'s'}</span> Tómalo como guía, todavía no como regla.`;
+  return (mg<m.min||mg>m.max)?'<span class="chip warn">Fuera del rango habitual</span> Revisa antes de enviar.':'<span class="chip ok">Dentro del rango habitual</span>'}
+function rangoHtml(m,mg,etq){const pc=escalaM(m),sinMg=mg===''||mg==null;
+  let abajo='';
+  if(m.n>=3&&pc(m.max)-pc(m.min)>=24)abajo=`<span class="lab ab" style="left:${pc(m.min)}%">${usd(m.min)}</span><span class="lab ab" style="left:${pc(m.max)}%">${usd(m.max)}</span>`;
+  else if(m.n>=2&&m.max!==m.min)abajo=`<span class="lab ab" style="left:${pc(m.med)}%">${usd(m.min)} – ${usd(m.max)}</span>`;
+  return `<b>¿Está dentro de lo normal? (${esc(etq.toLowerCase())}, ${casosTxt(m.n)})</b>
+  <div class="range${abajo?' conab':''}"><div class="bar" style="left:${pc(m.min)}%;width:${Math.max(1,pc(m.max)-pc(m.min))}%"></div><div class="med" style="left:${pc(m.med)}%"></div><span class="lab" style="left:${pc(m.med)}%">mediana ${usd(m.med)}</span>${abajo}<div class="me" id="me" style="left:${sinMg?-50:pc(mg)}%"></div></div>
+  <p class="sm leyenda"><span class="dot az"></span>Tu ganancia <b id="meV">${sinMg?'—':usd(mg)}</b> <span class="dot ci"></span>Mediana ${usd(m.med)}${m.n>=2?` <span class="dot ba"></span>Rango habitual ${usd(m.min)} – ${usd(m.max)}`:''}</p>
+  <p class="sm" id="rmsg">${msgRango(m,mg)}</p>
+  <p class="note" style="margin-top:10px">${m.n>=3?'La barra va del 10% al 90% de':'La referencia sale de'} las ganancias por contenedor de casos comparables: cotizaciones de esta plataforma y del Excel cruzadas con la tarifa más baja que había esas semanas. Los costos se guardan desde octubre de 2026, así que la muestra crece cada semana.</p>`}
 const ETQ=q=>({cli:'Este cliente en la ruta',ruta:'Toda la ruta',dest:'Todo origen → '+npod(q.pod)});
 function p3(q){if(!q.tar)return '<h3>3. Precio</h3><p class="note w">Primero elige o escribe una tarifa en Costeo.</p>';
   const ed=editable(q),ops=refMargen(q);let b=S.base==='auto'?(ops.cli.n>=3?'cli':ops.ruta.n>=3?'ruta':ops.dest.n>=1?'dest':'ruta'):S.base;if(ops[b].n<1)b=['cli','ruta','dest'].find(k=>ops[k].n>0)||b;const m=ops[b];
   if((q.margen==null||q.margen==='')&&m.n&&ed)q.margen=Math.round(m.med/5)*5;
   const mg=q.margen===''||q.margen==null?'':+q.margen,vpc=mg===''?null:q.tar.tot+mg;
   let rango='<p class="note" style="margin-top:10px">Todavía no hay casos comparables con costo conocido para esta ruta. Escribe la ganancia; cada cotización enviada desde aquí se vuelve referencia para las siguientes.</p>';
-  if(m.n){const lo=Math.min(m.min,mg===''?m.min:mg)*.6-20,hi=Math.max(m.max,mg===''?m.max:mg)*1.15+20,pc=v=>Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100));const fuera=mg!==''&&(mg<m.min||mg>m.max);
-    rango=`<b>¿Está dentro de lo normal? (${esc(ETQ(q)[b].toLowerCase())}, ${m.n} casos)</b><div class="range"><div class="bar" style="left:${pc(m.min)}%;width:${pc(m.max)-pc(m.min)}%"></div><div class="med" style="left:${pc(m.med)}%"></div><span class="lab" style="left:${pc(m.min)}%">${usd(m.min)}</span><span class="lab" style="left:${pc(m.med)}%">mediana ${usd(m.med)}</span><span class="lab" style="left:${pc(m.max)}%">${usd(m.max)}</span><div class="me" id="me" style="left:${mg===''?-50:pc(mg)}%"></div></div>
-    <p class="sm" id="rmsg">${mg===''?'':fuera?'<span class="chip warn">Fuera del rango habitual</span> Revisa antes de enviar.':'<span class="chip ok">Dentro del rango habitual</span>'}</p>
-    <p class="note" style="margin-top:10px">La barra va del 10% al 90% de las ganancias por contenedor de casos comparables: cotizaciones de esta plataforma y del Excel cruzadas con la tarifa más baja que había esas semanas. Los costos se guardan desde octubre de 2026, así que la muestra crece cada semana.</p>`}
+  if(m.n)rango=rangoHtml(m,mg,ETQ(q)[b]);
   const it=q.items||[];
   return `<h3>3. Precio: costo + ganancia</h3>
  <p class="sm mut">¿Contra qué comparo la ganancia? Elige la referencia.</p>
- <div class="seg" id="segB" style="margin:10px 0 4px">${['cli','ruta','dest'].map(k=>`<button data-b="${k}" class="${b===k?'on':''}" ${ops[k].n<1?'disabled':''}>${esc(ETQ(q)[k])} · ${ops[k].n} casos${ops[k].n?' · '+usd(ops[k].med):''}</button>`).join('')}</div>
+ <div class="seg" id="segB" style="margin:10px 0 4px">${['cli','ruta','dest'].map(k=>`<button data-b="${k}" class="${b===k?'on':''}" ${ops[k].n<1?'disabled':''}>${esc(ETQ(q)[k])} · ${casosTxt(ops[k].n)}${ops[k].n?' · '+usd(ops[k].med):''}</button>`).join('')}</div>
  <div class="grid g2" style="margin-top:14px"><div>
   <table><tbody><tr><td>Flete del agente (${esc(q.tar.ag)})</td><td class="n">${usd(q.tar.flete)}</td></tr><tr><td>Profit share y recargos</td><td class="n">${usd(q.tar.ps+q.tar.rc)}</td></tr><tr><td><b>Costo por contenedor</b></td><td class="n"><b>${usd(q.tar.tot)}</b></td></tr>
   <tr><td><label for="mg"><b>Ganancia por contenedor</b></label>${m.n?` <span class="chip new">mediana ${usd(m.med)}</span>`:''}</td><td class="n"><input id="mg" type="number" step="5" value="${mg}" ${ed?'':'disabled'} style="width:110px;text-align:right;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:10px"></td></tr>
@@ -751,8 +765,7 @@ function bindPaso(q){
 function mesaPrecio(q){const vpc=q.margen===''?null:q.tar.tot+(+q.margen);
  $('vpc').textContent=vpc==null?'—':usd(vpc);$('vtot').textContent=vpc==null?'—':usd(vpc*q.cant);$('mpct').textContent=vpc?Math.round(q.margen/vpc*100)+'%':'—';
  const ops=refMargen(q),b=document.querySelector('#segB button.on'),m=b?ops[b.dataset.b]:null;
- if(m&&m.n&&$('me')&&vpc!=null){const lo=Math.min(m.min,+q.margen)*.6-20,hi=Math.max(m.max,+q.margen)*1.15+20;$('me').style.left=Math.max(0,Math.min(100,(q.margen-lo)/(hi-lo)*100))+'%';
-  $('rmsg').innerHTML=(q.margen<m.min||q.margen>m.max)?'<span class="chip warn">Fuera del rango habitual</span> Revisa antes de enviar.':'<span class="chip ok">Dentro del rango habitual</span>'}}
+ if(m&&m.n&&$('me')){const mg=vpc==null?'':+q.margen;$('me').style.left=(mg===''?-50:escalaM(m)(mg))+'%';if($('meV'))$('meV').textContent=mg===''?'—':usd(mg);$('rmsg').innerHTML=msgRango(m,mg)}}
 
 /* ---------- GRÁFICAS ---------- */
 let lastW=0;
