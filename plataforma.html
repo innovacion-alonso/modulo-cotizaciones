@@ -301,6 +301,25 @@ table.nuevas{width:100%;border-collapse:collapse}table.nuevas td{padding:4px 2px
 .usr td .seg button{padding:3px 8px}.usr .est{font-size:11px;padding:1px 7px;border-radius:9px;background:#eef1f7}
 .usr .est.pendiente{background:var(--t-ama,#fff2cc)}.usr .est.activo{background:var(--t-ver,#e2efda)}.usr .est.inactivo{background:#f3f3f3;color:#888}
 .usr .pill{font-size:11px;background:var(--t-ama,#fff2cc);color:#7a5a00;border-radius:9px;padding:1px 8px;margin-left:6px;font-weight:600}
+/* v3.3: menú de usuario, Excel por clasificar */
+header.top .who{position:relative;margin-left:auto}
+.umb{display:flex;align-items:center;gap:7px;border:1px solid var(--bd);background:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-size:12.5px;color:var(--ink);cursor:pointer}
+.umb:hover{background:#f3f6fb}.umb .car{color:var(--mut);font-size:10px}
+.umb .pt{width:8px;height:8px;border-radius:50%;background:var(--lima);flex:none}.umb .pt.viejo{background:#f0b400}
+.umenu{position:absolute;right:0;top:calc(100% + 6px);min-width:270px;background:#fff;border:1px solid var(--bd);border-radius:10px;box-shadow:0 10px 28px rgba(5,13,158,.13);padding:6px;z-index:60}
+.umenu>button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.umenu>button:hover{background:#f3f6fb}.umenu>button[hidden]{display:none}
+.umenu .sub{display:block;color:var(--mut);font-size:11.5px;margin-top:1px}.umenu .falta{color:#9a3b0b}
+.umh{padding:8px 10px 7px;border-bottom:1px solid var(--line);margin-bottom:4px}.umh b{display:block;font-size:13.5px}.umh span{color:var(--mut);font-size:12px}
+.umenu .estado{display:block!important;text-align:left;padding:7px 10px;margin:4px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--mut);font-size:11.5px}
+.umenu .estado .pt{display:none}
+.pcH{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:12px 0 2px;padding-top:10px;border-top:2px solid var(--line)}
+.tg-x{background:#eef1f6;color:#4a5568}
+.resB{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:5px}
+.resB .rb{border:1px solid var(--bd);background:#fff;border-radius:999px;padding:2px 9px;font:inherit;font-size:11.5px;color:var(--ink);cursor:pointer}
+.resB .rb:hover{background:#f3f6fb}.resB .rb.sg{border-color:var(--azul);border-style:dashed}
+.resB .rb.on{background:var(--azul);border-color:var(--azul);color:#fff}.resB .rb.x{color:var(--mut)}
+#mbody>.resB{margin:0 0 10px;padding:8px 10px;background:#f5f7fb;border-radius:8px}
 
 </style>
 </head>
@@ -308,8 +327,8 @@ table.nuevas{width:100%;border-collapse:collapse}table.nuevas td{padding:4px 2px
 <header class="top">
  <h1 class="marca"><img src="logo.png" alt="Alonso Forwarding Panamá"><span>Cotizaciones</span></h1>
  <div class="ver" id="verBox" hidden><span>Ver</span><span class="ac" id="acVer"></span></div>
- <div class="who"><button class="btn" id="instalar" hidden>Instalar app</button><span id="quien"></span><button class="btn" id="miMail" hidden>Mi correo</button><button class="btn" id="salir" hidden>Salir</button></div>
- <div class="estado" id="frescura"></div>
+ <div class="who"><button class="umb" id="umBtn" hidden aria-haspopup="true" aria-expanded="false"><span class="pt" id="umPt"></span><span id="quien"></span><span class="car">▾</span></button>
+  <div class="umenu" id="umMenu" hidden><div class="umh" id="umH"></div><button id="miMail" hidden>Correo</button><button id="instalar" hidden>Instalar app en este equipo</button><div class="estado" id="frescura"></div><button id="salir" hidden>Salir</button></div></div>
 </header>
 <div class="wrap">
  <nav class="tabs" id="nav" role="tablist" style="visibility:hidden">
@@ -600,14 +619,14 @@ function deExcel(h,src){const items=(h.items||[]).map(i=>[String(i.carrier||'')+
   const fl=(h.items||[]).find(i=>/^FLETE MARITIMO/.test(sinAc(i.carrier))&&!/LCL/.test(sinAc(i.carrier)));
   const fx=D0(h.fecha),fOk=fx&&fx.getFullYear()>=2015&&fx<=new Date(+HOY+31*864e5)&&!h.fechaHoy;
   return {id:String(h.num),src,fecha:fOk?fx:null,fechaMala:!!(h.fecha&&!fOk),cli:h.cliente||'',contacto:h.contacto||'',pol:h.pol||'',zona:h.pol?zk(h.pol):'',pod:podH(h.pod)||h.pod||'',podR:h.pod||'',eq:eqH(h.type)||h.type||'',cant:fl?num(fl.qty)||1:1,
-    modo:h.tipoServ||'',inc:h.incoterm||'',merc:h.producto||'',tt:h.tt||'',items,tot:num(h.totalNum)||items.reduce((s,i)=>s+i[2]*i[3],0),notas:h.notas||'',est:src==='excel'?'Histórico':'Plataforma anterior',com:h.com||'',po:'',cliId:h.cliId||cliIdDe(h.cliente),polC:h.polC||ptoCod(h.pol),podC:h.podC||ptoCod(h.pod),origen:h.origen||'',tipoRaw:h.type||'',nav:h.carrier||'',shipper:h.shipper||'',consignee:h.consignee||'',
+    modo:h.tipoServ||'',inc:h.incoterm||'',merc:h.producto||'',tt:h.tt||'',items,tot:num(h.totalNum)||items.reduce((s,i)=>s+i[2]*i[3],0),notas:h.notas||'',est:src==='excel'?'Histórico':'Plataforma anterior',com:h.com||'',po:'',cliId:h.cliId||cliIdDe(h.cliente),polC:h.polC||ptoCod(h.pol),podC:h.podC||ptoCod(h.pod),origen:h.origen||'',tipoRaw:h.type||'',nav:h.carrier||'',shipper:h.shipper||'',consignee:h.consignee||'',valid:D0(h.valid),validTxt:h.validTxt||'',res:h.res||null,
     flete:fl?num(fl.tarif):0,allin:fl?/ALL IN/.test(sinAc(fl.carrier)):false}}
 function cargarPlat(){
   const op=PLAT.operacion||{},cat=PLAT.catalogo||{},hi=PLAT.historico||{};
   EMP=cat.empresa||{};CARGOS=cat.cargos||{};CONT=op.contactos||{shippers:{},consignees:{}};armarCatalogos(cat);BIT=op.bitacora||[];FILAS=null;CASOS=null;COSTOH=null;
   Q=(op.cotizaciones||[]).filter(q=>q&&q.v===2);
   OLDQ=(op.cotizaciones||[]).filter(q=>q&&q.v!==2&&(q.cliente||q.num)).map(q=>deExcel(q,'plat'));
-  H=(hi.historico||[]).filter(h=>h&&(h.cliente||(h.items||[]).length)).map(h=>deExcel(h,'excel'));
+  H=(hi.historico||[]).filter(h=>h&&(h.cliente||(h.items||[]).length)).map(h=>deExcel(h,'excel'));resLocal();
   aplicarRecientes();
   Q.sort((a,b)=>String(b.creada||'').localeCompare(String(a.creada||'')));
 }
@@ -617,7 +636,7 @@ function costoHist(h){if(!h.flete||h.allin||!h.fecha||!PANAMA.includes(h.pod)||!
 const filaQ=q=>({id:q.id,src:'plat',q,fecha:tD(q.creada),po:q.po||'',cliId:q.cliId||cliIdDe(q.cli),cliR:q.cli||'',com:comDe(q.com),polC:ptoCod(q.pol),podC:ptoCod(q.pod),polT:nzona(q.pol),podT:npod(q.pod),eq:eqG(q.eq),cant:+q.cant||1,
   venta:ventaCont(q)||null,costo:q.tar&&ventaCont(q)?q.tar.tot:null,tot:ventaTot(q),est:q.est,merc:q.merc||'',motivo:q.motivo||'',resp:hDe(q),fuente:'Plataforma'});
 const filaH=h=>{const c=costoHist(h);return {id:h.id,src:h.src,r:h,fecha:h.fecha,po:'',cliId:h.cliId,cliR:h.cli,com:h.com||'',polC:h.polC,podC:h.podC,polT:h.pol,podT:h.podR||h.pod,eq:eqG(h.eq),cant:h.cant||1,
-  venta:h.flete&&!h.allin?h.flete:null,costo:c,tot:h.tot,est:h.est,merc:h.merc||'',fuente:h.src==='excel'?'Excel de Delgado':'Plataforma anterior'}};
+  venta:h.flete&&!h.allin?h.flete:null,costo:c,tot:h.tot,est:h.est,valid:h.valid,validTxt:h.validTxt,res:h.res,merc:h.merc||'',fuente:h.src==='excel'?'Excel de Delgado':'Plataforma anterior'}};
 function filas(){if(!FILAS)FILAS=Q.map(filaQ).concat(OLDQ.map(filaH),H.map(filaH)).sort((a,b)=>(b.fecha||0)-(a.fecha||0));return FILAS}
 const nomFila=r=>cliNom(r.cliId,r.cliR)||'(sin cliente)';
 /* Lo guardado aquí tarda ~1 minuto en aparecer publicado: mientras tanto manda la copia local. */
@@ -636,7 +655,7 @@ function evento(q,a,m){q.ev=q.ev||[];q.ev.push({a,t:iso(),u:U.nombre,...(m?{m}:{
 
 /* ---------- entrada y carga ---------- */
 function vista(v){['login','carga',...VISTAS].forEach(x=>$('v-'+x).classList.toggle('on',x===v))}
-function entrada(msg){TOK=null;localStorage.removeItem('ta_tok');$('nav').style.visibility='hidden';$('verBox').hidden=true;$('tAdmin').hidden=true;$('salir').hidden=true;$('miMail').hidden=true;$('quien').textContent='';$('frescura').textContent='';
+function entrada(msg){TOK=null;localStorage.removeItem('ta_tok');$('nav').style.visibility='hidden';$('verBox').hidden=true;$('tAdmin').hidden=true;$('salir').hidden=true;$('miMail').hidden=true;$('umBtn').hidden=true;$('umMenu').hidden=true;$('quien').textContent='';$('frescura').textContent='';
   vista('login');$('lErr').hidden=!msg;$('lErr').textContent=msg||'';setTimeout(()=>{if(!$('fLogin').hidden)$('lClave').focus()},50)}
 $('fLogin').onsubmit=async e=>{e.preventDefault();const b=$('lBtn');b.disabled=true;b.textContent='Entrando…';
   try{TOK=await api('entrar',$('lClave').value);guarda('ta_tok',TOK);LL=null;localStorage.removeItem('ta_llave');$('lClave').value='';await arrancar()}
@@ -663,15 +682,15 @@ async function arrancar(){
     await cargarTodo();
   }catch(e){if(esSesion(e)){localStorage.removeItem('ta_llave');LL=null;return entrada('Entra con tu clave para continuar.')}
     $('cargaMsg').innerHTML=esc('No se pudieron cargar los datos: '+e.message)+' <button class="btn" onclick="location.reload()">Reintentar</button>';return}
-  $('nav').style.visibility='';$('salir').hidden=false;$('miMail').hidden=false;
-  $('quien').textContent=U.nombre.split(' ')[0]+' · '+(esGer()?'gerente':'comercial');
+  $('nav').style.visibility='';$('salir').hidden=false;$('miMail').hidden=false;$('umBtn').hidden=false;
+  $('quien').textContent=U.nombre.split(' ')[0];
   $('verBox').hidden=!esGer();$('tAdmin').hidden=!esGer();if(esGer())comboVer();
   frescura();
   if(!S.sel){const v=visibles();S.sel=v.length?v[0].id:null}
   render();
   api('llaveDatos',TOK).then(x=>{LL=x;guarda('ta_llave',x);U=x.usuario;EQUIPO=x.equipo||[]}).catch(e=>{if(esSesion(e))entrada('Tu sesión venció. Entra otra vez.')});
 }
-function frescura(){const g=IDX&&IDX.generado?new Date(IDX.generado):null;
+function frescura(){const g=IDX&&IDX.generado?new Date(IDX.generado):null;if($('umPt')){const viejo=!g||Date.now()-g>3*36e5;$('umPt').className='pt'+(viejo?' viejo':'');$('umBtn').title=g?'Datos publicados '+fmtH(g):'Sin datos publicados'}
   $('frescura').innerHTML=`<span class="pt"></span>${g?'Datos publicados '+fmtH(g):''}<br>${D.act.filter(x=>x.est==='vigente'||x.est==='confirmar').length} tarifas vigentes · ${Object.keys(CLI).length} clientes · ${H.length.toLocaleString('en-US')} del Excel`;
   const np=Object.keys(PEND).length;$('bAdm').textContent=np||''}
 /* Cada 2 minutos mira si el script publicó algo nuevo (solo baja el índice). */
@@ -682,7 +701,7 @@ setInterval(async()=>{if(!IDX||document.hidden||!LLAVES)return;try{const ix=awai
 
 /* ---------- correo a mi Outlook ---------- */
 async function pedirCorreo(){return new Promise(ok=>{modal('Tu correo de Outlook',`<p>Los correos armados te llegan a tu buzón de Outlook para que los reenvíes. Escríbelo una sola vez.</p><label class="fl" style="margin-top:10px">Correo de Outlook<input id="mcIn" type="email" value="${esc(U.correo||'')}" placeholder="nombre@empresa.com"></label><p class="note w" id="mcErr" hidden></p>`,
-  [['Guardar',async()=>{const v=$('mcIn').value.trim();try{const c=await api('miCorreo',TOK,v);U.correo=c;if(LL){LL.usuario.correo=c;guarda('ta_llave',LL)}cerrarModal();toast('Listo: los correos te llegan a '+c+'.');ok(true)}catch(e){$('mcErr').hidden=false;$('mcErr').textContent=e.message}}]]);
+  [['Guardar',async()=>{const v=$('mcIn').value.trim();try{const c=await api('miCorreo',TOK,v);U.correo=c;if(LL){LL.usuario.correo=c;guarda('ta_llave',LL)}cerrarModal();toast('Listo: los correos te llegan a '+c+'.');umPinta();ok(true)}catch(e){$('mcErr').hidden=false;$('mcErr').textContent=e.message}}]]);
   $('mcIn').focus()})}
 $('miMail').onclick=pedirCorreo;
 async function enviarOutlook(o,boton){if(!U.correo&&!await pedirCorreo())return false;
@@ -787,9 +806,9 @@ function tarifasNuevas(){const hoy=hoyPa();if(!D){$('tNuevas').innerHTML='';retu
   $('tNuevas').innerHTML=L.length?`<table class="nuevas"><tbody>${L.map(({x,d})=>`<tr><td><b>${esc(x.agente)}</b></td><td>${esc(nzona(x.zona_pol))} → ${esc(npod(x.pod))} · ${esc(neq(x.equipo))}</td><td class="n">${usd(x.total_usd)}</td><td class="n ${d==null||Math.abs(d)<1?'':d>0?'dn':'up'}">${d==null?'nueva':Math.abs(d)<1?'igual':(d>0?'▲ ':'▼ ')+usd(Math.abs(d))}</td></tr>`).join('')}</tbody></table><p class="sm mut" style="margin:4px 0 0">Comparado con el promedio de 8 semanas del mismo agente y ruta.</p>`:'<p class="sm mut" style="margin:0">Hoy todavía no han llegado tarifas nuevas. La lectura del correo corre cada 15 minutos.</p>'}
 function inicio(){
   const v=visibles(),ab=v.filter(q=>!['Cerrada','Perdida'].includes(q.est));kpisInicio();
-  const T=tareasHoy(ab),np=Object.keys(PEND).length;if(esGer()&&np)T.push({u:5,tg:'tg-po',tt:'Clientes',cli:'Nombres del Excel por confirmar',ref:'',w:`<b>${np}</b> nombres esperan que los unas con un cliente de la base.`,b:'Ir a Administración',adm:1});
-  $('tHoy').textContent=T.length?`Para hoy · ${T.length}`:'Para hoy';$('sHoy').textContent=T.length?'la más urgente arriba, cada una con su siguiente paso':'';
-  $('tareasHoy').innerHTML=T.length?T.map((t,i)=>`<div class="task"><span class="tagt ${t.tg}">${t.tt}</span><div><div class="q">${t.cli}${t.ref?`<span>${t.ref}</span>`:''}${esGer()&&t.q?`<span>${esc(comCorto(comDe(t.q.com)))}</span>`:''}</div><div class="w">${t.w}</div></div><button class="btn s" data-i="${i}">${t.b}</button></div>`).join(''):'<p class="ok0">Nada pendiente. Todo lo abierto está al día.</p>';
+  const T=tareasHoy(ab),PC=porClasificar(),np=Object.keys(PEND).length;if(esGer()&&np)T.push({u:5,tg:'tg-po',tt:'Clientes',cli:'Nombres del Excel por confirmar',ref:'',w:`<b>${np}</b> nombres esperan que los unas con un cliente de la base.`,b:'Ir a Administración',adm:1});
+  const nT=T.length+PC.length;$('tHoy').textContent=nT?`Para hoy · ${nT}`:'Para hoy';$('sHoy').textContent=nT?'la más urgente arriba, cada una con su siguiente paso':'';
+  $('tareasHoy').innerHTML=T.length?T.map((t,i)=>`<div class="task"><span class="tagt ${t.tg}">${t.tt}</span><div><div class="q">${t.cli}${t.ref?`<span>${t.ref}</span>`:''}${esGer()&&t.q?`<span>${esc(comCorto(comDe(t.q.com)))}</span>`:''}</div><div class="w">${t.w}</div></div><button class="btn s" data-i="${i}">${t.b}</button></div>`).join(''):PC.length?'':(ab.length?'<p class="ok0">Nada pendiente en tus cotizaciones de la plataforma.</p>':'<p class="ok0 mut">Todavía no tienes cotizaciones en la plataforma. Cuando las crees, sus pendientes aparecen aquí.</p>');pintaPC(PC);
   $('tareasHoy').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const t=T[+b.dataset.i];if(t.adm)location.hash='admin';else abrir(t.q.id)});
   cotizarRapido();tarifasNuevas();
   $('saludo').textContent=esGer()?(S.icom?'Cotizaciones abiertas de '+comCorto(S.icom):'Cotizaciones abiertas del equipo'):'Tus cotizaciones abiertas';
@@ -888,6 +907,49 @@ const siguiente=(q,req,txt,dest,paso)=>{if(q.est==='Perdida')return '';if(q.est=
 function p1(q){const ed=editable(q);return `<h3>1. Solicitud del cliente</h3><p class="sm mut" style="margin:0 0 6px">Cada campo dice de dónde sale. El PO del cliente es opcional ahora y obligatorio para pasar a Routing.${ed?'':' Ya se envió al cliente: los datos quedan fijos.'}</p>
 <div class="leg" style="margin-bottom:6px">${['fi','so','es','au'].map(k=>`<span>${bdg(k)}</span>`).join('')}</div>
 <div ${ed?'':'class="ro"'}>${formSolicitud(q,'f')}</div>${ed?'<div class="row" style="margin-top:8px"><button class="btn" id="g1">Guardar cambios</button></div>':''}${siguiente(q,'Solicitud','Guardar y buscar tarifas','Costeo')}`}
+
+/* ── Cotizaciones del Excel: validez y resultado que marca el comercial ──
+   El Excel no dice si el cliente aprobó. Las vigentes y las recientes entran en "Para hoy" como "Por clasificar".
+   La marca (h.res) no cuenta en la tasa de aprobación ni en el tiempo de respuesta. */
+const RES={esperando:['Esperando respuesta','tg-s'],aprobada:['Aprobada','tg-r'],perdida:['Perdida','tg-v'],vencida:['Vencida','tg-po']};
+const DIA=864e5,hoy0=()=>new Date(HOY.getFullYear(),HOY.getMonth(),HOY.getDate());
+const RESL='af_res_v1';
+function resLocal(){const L=lee(RESL)||{},porId={};H.forEach(h=>porId[h.id]=h);let c=false;
+  for(const id in L){const h=porId[id],x=L[id];if(!h){delete L[id];c=true;continue}
+    const srv=h.res?h.res.t:'';if(srv&&srv>=x.t){delete L[id];c=true;continue}h.res=x.r?{r:x.r,t:x.t,u:x.u}:null}
+  if(c)guarda(RESL,L)}
+function porClasificar(){const quien=esGer()?S.icom:comDe(U.nombre),d0=hoy0(),desde=new Date(d0.getFullYear(),d0.getMonth()-1,1);
+  return H.filter(h=>h.src==='excel'&&(!quien||h.com===quien)&&(!h.res||h.res.r==='esperando')&&((h.valid&&h.valid>=d0)||(h.fecha&&h.fecha>=desde&&(!h.res||!h.valid||h.valid>=d0))))
+   .map(h=>({h,vig:!!(h.valid&&h.valid>=d0),dv:h.valid?Math.round((h.valid-d0)/DIA):null}))
+   .sort((a,b)=>(b.vig-a.vig)||((a.dv??999)-(b.dv??999))||((b.h.fecha||0)-(a.h.fecha||0)))}
+function sugerido(h){const d0=hoy0();if(h.valid&&h.valid<d0)return 'vencida';if(h.valid)return 'esperando';return ''}
+function validTxtH(h){const d0=hoy0();if(h.valid){const dv=Math.round((h.valid-d0)/DIA);return h.valid>=d0?`vigente hasta el <b>${fF(h.valid)}</b>${dv<=3?` (${dv===0?'vence hoy':dv===1?'vence mañana':'quedan '+dv+' días'})`:''}`:`la validez venció el <b>${fF(h.valid)}</b>`}
+  return h.validTxt?`validez escrita: “${esc(h.validTxt)}” (no se pudo leer la fecha)`:'sin validez escrita'}
+function barraRes(h){const sg=sugerido(h),cur=h.res&&h.res.r;
+  return `<div class="resB" data-id="${esc(h.id)}"><span class="sm mut">${cur?'Marcada':'¿Qué pasó?'}</span>${Object.keys(RES).map(k=>`<button class="rb ${cur===k?'on':''} ${!cur&&sg===k?'sg':''}" data-r="${k}" title="${!cur&&sg===k?'Sugerido por la validez':''}">${RES[k][0]}</button>`).join('')}${cur?'<button class="rb x" data-r="">Quitar marca</button>':''}</div>`}
+async function marcarH(h,r){const ant=h.res,t=iso();h.res=r?{r,t,u:U.nombre}:null;FILAS=null;
+  const L=lee(RESL)||{};L[h.id]={r,t,u:U.nombre};guarda(RESL,L);
+  try{await api('marcarHist',TOK,{num:h.id,r});toast(r?`${h.id}: marcada “${RES[r][0]}”.`:`${h.id}: marca quitada.`)}
+  catch(e){h.res=ant;const L2=lee(RESL)||{};delete L2[h.id];guarda(RESL,L2);FILAS=null;if(esSesion(e)){entrada('Tu sesión venció. Entra otra vez.');return}toast('No se pudo guardar: '+e.message)}
+  if(location.hash==='#inicio'||!location.hash)inicio()}
+function atarRes(cont,porId,despues){cont.querySelectorAll('.resB').forEach(b=>{const h=porId(b.dataset.id);if(!h)return;
+  b.querySelectorAll('button[data-r]').forEach(x=>x.onclick=async ev=>{ev.stopPropagation();$('umMenu').hidden=true;b.querySelectorAll('button').forEach(y=>y.disabled=true);await marcarH(h,x.dataset.r);if(despues)despues(h)})})}
+function resModal(h){atarRes($('mbody'),()=>h,()=>{const b=$('mbody').querySelector('.resB');if(b){b.outerHTML=barraRes(h);resModal(h)}})}
+function pintaPC(PC){if(!PC.length)return;const box=$('tareasHoy'),idx={};PC.forEach(p=>idx[p.h.id]=p.h);
+  const nv=PC.filter(p=>p.vig).length;
+  box.insertAdjacentHTML('beforeend',`<div class="pcH"><b>Del Excel, por clasificar · ${PC.length}</b><span class="sm mut">${nv?nv+' siguen vigentes. ':''}El Excel no dice si el cliente aprobó: márcalas una vez. No cuentan en tu tasa de aprobación.</span></div>`+
+    PC.map(({h,vig})=>{const cli=esc(cliNom(h.cliId,h.cli)||h.cli||'(sin cliente)'),ruta=`${esc(nzona(h.pol)||h.pol||'—')} → ${esc(npod(h.pod)||h.pod||'—')}${h.eq?', '+(h.cant>1?h.cant+' × ':'')+esc(neq(h.eq)):''}`,esp=h.res&&h.res.r==='esperando';
+      return `<div class="task pc"><span class="tagt ${esp?'tg-s':vig?'tg-r':'tg-x'}">${esp?'Esperando':vig?'Vigente':'Por clasificar'}</span><div><div class="q">${cli}<span>${esc(h.id)}</span>${esGer()?`<span>${esc(comCorto(h.com))}</span>`:''}</div><div class="w">${h.fecha?'Del '+fF(h.fecha):'Sin fecha en el Excel'} · ${ruta} · ${validTxtH(h)}</div>${barraRes(h)}</div><button class="btn s" data-h="${esc(h.id)}">Ver</button></div>`}).join(''));
+  box.querySelectorAll('button[data-h]').forEach(b=>b.onclick=()=>{const r=filas().find(x=>x.src==='excel'&&x.id===b.dataset.h);if(r)verFila(r)});
+  atarRes(box,id=>idx[id])}
+/* ── Menú del usuario (esquina superior derecha) ── */
+function umPinta(){if(!U)return;$('umH').innerHTML=`<b>${esc(U.nombre)}</b><span>${esGer()?'Gerente':'Comercial'}${U.comercial?' · '+esc(comCorto(U.comercial)):''}</span>`;
+  $('miMail').innerHTML=U.correo?`Correo para los PDF<span class="sub">${esc(U.correo)} · cambiar</span>`:`<b class="falta">Agrega tu correo</b><span class="sub">Ahí te llegan las cotizaciones y routings en PDF</span>`;
+  $('umPt').classList.toggle('sinmail',!U.correo)}
+$('umBtn').onclick=e=>{e.stopPropagation();const m=$('umMenu'),abre=m.hidden;if(abre){umPinta();frescura()}m.hidden=!abre;$('umBtn').setAttribute('aria-expanded',abre?'true':'false')};
+document.addEventListener('click',e=>{if(!$('umMenu').hidden&&!e.target.closest('.who')){$('umMenu').hidden=true;$('umBtn').setAttribute('aria-expanded','false')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('umMenu').hidden=true});
+['miMail','instalar','salir'].forEach(i=>$(i).addEventListener('click',()=>{$('umMenu').hidden=true}));
 
 const esFCL=q=>EQS.includes(q.eq)&&PANAMA.includes(q.pod);
 const vigTxt=t=>{if(!t.vig)return '<span class="chip warn">sin vencimiento</span>';const dv=dd(t.vig);return `<span class="chip ${dv<0?'bad':dv<=2?'warn':'ok'}">${dv<0?'venció '+fmt(t.vig):dv===0?'vence hoy':dv===1?'vence mañana':'hasta '+fmt(t.vig)}</span>`};
@@ -1283,21 +1345,21 @@ function base(){prepBase();const c=cuenta(filtrarB('est'),r=>r.est),orden=[...ES
   $('fEst').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{F.est=b.dataset.e||null;stBase.o=0;base()});
   const f=filtrarB();if(stBase.o>=f.length)stBase.o=0;
   tabla($('tbBase'),[
-    {k:'f',t:'Fecha',v:r=>+r.fecha||0,h:r=>fF(r.fecha)},
+    {k:'f',t:'Fecha',v:r=>+r.fecha||0,h:r=>fF(r.fecha)+(r.valid?`<span class="sub">${r.valid>=hoy0()?'vigente al':'venció'} ${fF(r.valid)}</span>`:r.validTxt?`<span class="sub" title="Validez escrita en el Excel">“${esc(r.validTxt)}”</span>`:'')},
     {k:'po',t:'PO / consecutivo',v:r=>r.po||r.id,h:r=>`${r.po?'<b>'+esc(r.po)+'</b>':r.src==='plat'?'<span class="sinc">Sin PO</span>':''}<span class="sub mono">${esc(r.id)}</span>`},
     {k:'cli',t:'Cliente',v:nomFila,h:r=>r.cliId?esc(nomFila(r)):`${esc(r.cliR||'—')}${r.cliR?'<span class="sub">sin confirmar en la base</span>':''}`},
     {k:'r',t:'Ruta',v:r=>ptoN(r.polC)||r.polT,h:rutaH},
     {k:'eq',t:'Equipo',v:r=>r.eq,h:r=>r.eq?(r.cant>1?r.cant+' × ':'')+esc(NEQG[r.eq]||r.eq):'—'},
     {k:'v',t:'Venta / cont.',n:1,v:r=>r.venta||0,h:r=>r.venta?usd(r.venta):r.tot?`<span class="sub">total ${usd(r.tot)}</span>`:'—'},
     {k:'g',t:'Ganancia',n:1,v:r=>r.costo?r.venta-r.costo:-1e9,h:r=>r.costo?`${usd(r.venta-r.costo)}<span class="sub">${pc((r.venta-r.costo)/r.venta*100)}</span>`:'<span class="sinc">sin costo</span>'},
-    {k:'e',t:'Estado',v:r=>r.est,h:r=>tagEst(r.est)},
+    {k:'e',t:'Estado',v:r=>r.res?RES[r.res.r][0]:r.est,h:r=>tagEst(r.est)+(r.res&&RES[r.res.r]?` <span class="tagt ${RES[r.res.r][1]}">${RES[r.res.r][0]}</span>`:'')},
     ...(esGer()?[{k:'c',t:'Comercial',v:r=>r.com,h:r=>esc(comCorto(r.com))}]:[]),
     {k:'s',t:'Fuente',v:r=>r.fuente,h:r=>`<span class="sub">${esc(r.fuente)}</span>`}],f,stBase,verFila);
   $('baseN').textContent=f.length?`${(stBase.o+1).toLocaleString('en-US')}–${Math.min(f.length,stBase.o+25).toLocaleString('en-US')} de ${f.length.toLocaleString('en-US')} cotizaciones${esGer()?'':' · de la plataforma ves solo las tuyas; el histórico del Excel lo ve todo el equipo'}`:'0 cotizaciones';
   $('pgA').disabled=stBase.o===0;$('pgS').disabled=stBase.o+25>=f.length}
-function verFila(r){const q=r.q;
+function verFila(r){const q=r.q;if(r.src==='excel')setTimeout(()=>resModal(r.r),0);
   const html=q?(q.tar&&ventaCont(q)>0?docCot(q):'<p class="note w">Esta cotización aún no tiene precio.</p>'):docHist(Object.assign({},r.r,{cli:nomFila(r)})),tit=(r.po?'PO '+r.po+' · ':'')+r.id,doc=()=>q?docCot(q):docHist(Object.assign({},r.r,{cli:nomFila(r)}));
-  modal(tit,`<div style="overflow:auto">${html}</div>`,[['Imprimir o guardar PDF',()=>imprimir('Cotización '+r.id,doc())],['Enviar PDF a mi Outlook',e=>enviarOutlook({asunto:'Cotización '+r.id+' · '+nomFila(r),texto:'Adjunto la cotización '+r.id+' de '+nomFila(r)+'.',html:mailHtml('Adjunto la cotización '+r.id+' de '+nomFila(r)+'.'),adjuntos:[{nombre:'Cotizacion_'+String(r.id).replace(/\s+/g,'_')+'.pdf',html:docSolo('Cotización '+r.id,doc())}]},e.currentTarget)],
+  modal(tit,`${r.src==='excel'?barraRes(r.r):''}<div style="overflow:auto">${html}</div>`,[['Imprimir o guardar PDF',()=>imprimir('Cotización '+r.id,doc())],['Enviar PDF a mi Outlook',e=>enviarOutlook({asunto:'Cotización '+r.id+' · '+nomFila(r),texto:'Adjunto la cotización '+r.id+' de '+nomFila(r)+'.',html:mailHtml('Adjunto la cotización '+r.id+' de '+nomFila(r)+'.'),adjuntos:[{nombre:'Cotizacion_'+String(r.id).replace(/\s+/g,'_')+'.pdf',html:docSolo('Cotización '+r.id,doc())}]},e.currentTarget)],
     ...(q?[['Abrir en la mesa',()=>{cerrarModal();abrir(q.id)}]]:[['Duplicar como nueva',()=>{cerrarModal();const x=r.r;nuevaSolicitud({cliId:r.cliId,cli:nomFila(r),contacto:x.contacto,pol:(zonas().find(z=>zk(z)===x.zona)||x.pol),pod:PANAMA.includes(x.pod)?x.pod:'',eq:EQS.includes(x.eq)?x.eq:'40HQ',cant:x.cant,merc:x.merc,inc:x.inc})}]])])}
 
 /* ---------- NEGOCIO: indicadores por comercial y del equipo ---------- */
