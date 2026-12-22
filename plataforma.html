@@ -290,6 +290,18 @@ table.nuevas{width:100%;border-collapse:collapse}table.nuevas td{padding:4px 2px
 .emb button.on{background:var(--azul);border-color:var(--azul);color:#fff}.emb button.on b{color:#fff}.emb .sep{color:#b6bdcc;align-self:center}
 @media(max-width:700px){.task{grid-template-columns:1fr}.task .btn{justify-self:start}.mes .k.t{flex-basis:100%;border-radius:10px 10px 0 0;border-right:0}}
 
+/* v3.2: ficha del cliente sin columnas encimadas */
+.edc{container-type:inline-size}
+.adm3 .form>*{min-width:0}.adm3 .form .inp{width:100%;min-width:0;box-sizing:border-box}
+.adm3 .mini{display:flex;gap:6px;flex-wrap:wrap}.adm3 .mini .inp{flex:1 1 120px;min-width:0}
+@container (max-width:880px){.adm3{grid-template-columns:1fr}}
+/* registro y usuarios */
+.entrada .lnk{background:none;border:0;color:var(--azul);cursor:pointer;text-decoration:underline;font:inherit;padding:0}
+#fReg .fl{display:block;margin-top:8px}#fReg .inp,#fReg input{width:100%;box-sizing:border-box}
+.usr td .seg button{padding:3px 8px}.usr .est{font-size:11px;padding:1px 7px;border-radius:9px;background:#eef1f7}
+.usr .est.pendiente{background:var(--t-ama,#fff2cc)}.usr .est.activo{background:var(--t-ver,#e2efda)}.usr .est.inactivo{background:#f3f3f3;color:#888}
+.usr .pill{font-size:11px;background:var(--t-ama,#fff2cc);color:#7a5a00;border-radius:9px;padding:1px 8px;margin-left:6px;font-weight:600}
+
 </style>
 </head>
 <body>
@@ -310,7 +322,7 @@ table.nuevas{width:100%;border-collapse:collapse}table.nuevas td{padding:4px 2px
   <a href="#admin" data-v="admin" role="tab" id="tAdmin" hidden>Administración <span class="badge" id="bAdm"></span></a>
  </nav>
 <main>
-<section id="v-login" class="view"><form class="panel entrada" id="fLogin"><h2>Entrar</h2><p class="mut sm" style="margin:4px 0 10px">Escribe tu clave de acceso. Es la misma de la página de tarifas.</p><p class="note w" id="lErr" hidden></p><label class="fl">Clave<input id="lClave" type="password" autocomplete="current-password" required></label><button class="btn p" id="lBtn" style="margin-top:10px;width:100%;padding:7px">Entrar</button></form></section>
+<section id="v-login" class="view"><form class="panel entrada" id="fLogin"><h2>Entrar</h2><p class="mut sm" style="margin:4px 0 10px">Escribe tu clave de acceso. Es la misma de la página de tarifas.</p><p class="note w" id="lErr" hidden></p><label class="fl">Clave<input id="lClave" type="password" autocomplete="current-password" required></label><button class="btn p" id="lBtn" style="margin-top:10px;width:100%;padding:7px">Entrar</button><p class="sm mut" style="margin:12px 0 0;text-align:center">¿No tienes cuenta? <button type="button" class="lnk" id="lReg">Solicitar acceso</button></p></form><form class="panel entrada" id="fReg" hidden><h2>Solicitar acceso</h2><p class="mut sm" style="margin:4px 0 6px">Un gerente revisa cada solicitud y te asigna el rol. Podrás entrar cuando la apruebe.</p><p class="note w" id="rErr" hidden></p><p class="note" id="rOk" hidden></p><label class="fl">Nombre completo<input class="inp" id="rNom" autocomplete="name" required maxlength="60"></label><label class="fl">Correo de trabajo<input class="inp" id="rMail" type="email" autocomplete="email" required></label><label class="fl">Tu nombre como comercial <span class="sub" style="display:inline">(si cotizas)</span><span class="ac" id="rCom" style="display:block;margin-top:2px"></span></label><div class="fl sm mut">Rol que pides<div class="seg" id="rRol" style="display:flex;margin-top:3px"><button type="button" data-r="usuario" class="on">Comercial</button><button type="button" data-r="gerente">Gerente</button></div></div><label class="fl">Clave <span class="sub" style="display:inline">(mínimo 8 caracteres)</span><input class="inp" id="rC1" type="password" autocomplete="new-password" minlength="8" required></label><label class="fl">Repite la clave<input class="inp" id="rC2" type="password" autocomplete="new-password" minlength="8" required></label><button class="btn p" id="rBtn" style="margin-top:10px;width:100%;padding:7px">Enviar solicitud</button><p class="sm" style="margin:10px 0 0;text-align:center"><button type="button" class="lnk" id="rVol">Volver a entrar</button></p></form></section>
 <section id="v-carga" class="view"><div class="panel entrada"><h2>Cargando datos…</h2><p class="mut sm" id="cargaMsg" style="margin-top:6px">Tarifas, correos, clientes e historial.</p></div></section>
 
 <section id="v-inicio" class="view">
@@ -407,6 +419,7 @@ table.nuevas{width:100%;border-collapse:collapse}table.nuevas td{padding:4px 2px
 
 <section id="v-admin" class="view">
  <div class="block" style="padding:6px 12px;background:var(--azulS);border-color:var(--azulS)"><div class="row sm"><span id="admWho"></span></div></div>
+ <div class="block usr" id="admUsr"></div>
  <div class="block" id="admCli"></div>
  <div class="kpis" id="cK"></div>
  <div class="grid2">
@@ -553,7 +566,7 @@ function arma(partes){
     if(PANAMA.indexOf(x.pod)<0&&podH(x.pod))x.pod=podH(x.pod);
     if(PANAMA.indexOf(x.pod)<0){const p=String(x.pod||'').split(/,(?! VE)/)[0].trim().toLowerCase();x.pod=p.replace(/(^|[\s(])([a-zñ])/g,(m,a,b)=>a+b.toUpperCase()).replace(/ Ve$/,' VE')}
     if(x.naviera==='No indicada')x.naviera='';
-    x.total_usd=+x.total_usd||((+x.of_usd||0)+(+x.ps_usd||0)+(+x.recargo_usd||0));
+    x.total_usd=+x.total_usd||(+x.of_usd?(+x.of_usd)+(+x.ps_usd||0)+(+x.recargo_usd||0):0);
   });
   const hoy=hoyPa(),ult={},ruta={},kn=x=>[x.agente,x.naviera,x.zona_pol,x.pod,x.equipo].join('|'),kr=x=>[x.agente,x.zona_pol,x.pod,x.equipo].join('|');
   r.mar.forEach(x=>{const a=kn(x),b=kr(x);if(!(ult[a]>x.fecha))ult[a]=x.fecha;if(!(ruta[b]>x.fecha))ruta[b]=x.fecha});
@@ -585,7 +598,8 @@ const zonas=()=>[...new Set(D.mar.filter(x=>x.zona_pol&&x.zona_pol!==GEN&&D0(x.f
 /* ---------- histórico del Excel y cotizaciones de la plataforma ---------- */
 function deExcel(h,src){const items=(h.items||[]).map(i=>[String(i.carrier||'')+(i.desc?' · '+i.desc:''),i.base||'',num(i.qty)||1,num(i.tarif)]);
   const fl=(h.items||[]).find(i=>/^FLETE MARITIMO/.test(sinAc(i.carrier))&&!/LCL/.test(sinAc(i.carrier)));
-  return {id:String(h.num),src,fecha:D0(h.fecha),cli:h.cliente||'',contacto:h.contacto||'',pol:h.pol||'',zona:h.pol?zk(h.pol):'',pod:podH(h.pod)||h.pod||'',podR:h.pod||'',eq:eqH(h.type)||h.type||'',cant:fl?num(fl.qty)||1:1,
+  const fx=D0(h.fecha),fOk=fx&&fx.getFullYear()>=2015&&fx<=new Date(+HOY+31*864e5)&&!h.fechaHoy;
+  return {id:String(h.num),src,fecha:fOk?fx:null,fechaMala:!!(h.fecha&&!fOk),cli:h.cliente||'',contacto:h.contacto||'',pol:h.pol||'',zona:h.pol?zk(h.pol):'',pod:podH(h.pod)||h.pod||'',podR:h.pod||'',eq:eqH(h.type)||h.type||'',cant:fl?num(fl.qty)||1:1,
     modo:h.tipoServ||'',inc:h.incoterm||'',merc:h.producto||'',tt:h.tt||'',items,tot:num(h.totalNum)||items.reduce((s,i)=>s+i[2]*i[3],0),notas:h.notas||'',est:src==='excel'?'Histórico':'Plataforma anterior',com:h.com||'',po:'',cliId:h.cliId||cliIdDe(h.cliente),polC:h.polC||ptoCod(h.pol),podC:h.podC||ptoCod(h.pod),origen:h.origen||'',tipoRaw:h.type||'',nav:h.carrier||'',shipper:h.shipper||'',consignee:h.consignee||'',
     flete:fl?num(fl.tarif):0,allin:fl?/ALL IN/.test(sinAc(fl.carrier)):false}}
 function cargarPlat(){
@@ -623,7 +637,7 @@ function evento(q,a,m){q.ev=q.ev||[];q.ev.push({a,t:iso(),u:U.nombre,...(m?{m}:{
 /* ---------- entrada y carga ---------- */
 function vista(v){['login','carga',...VISTAS].forEach(x=>$('v-'+x).classList.toggle('on',x===v))}
 function entrada(msg){TOK=null;localStorage.removeItem('ta_tok');$('nav').style.visibility='hidden';$('verBox').hidden=true;$('tAdmin').hidden=true;$('salir').hidden=true;$('miMail').hidden=true;$('quien').textContent='';$('frescura').textContent='';
-  vista('login');$('lErr').hidden=!msg;$('lErr').textContent=msg||'';setTimeout(()=>$('lClave').focus(),50)}
+  vista('login');$('lErr').hidden=!msg;$('lErr').textContent=msg||'';setTimeout(()=>{if(!$('fLogin').hidden)$('lClave').focus()},50)}
 $('fLogin').onsubmit=async e=>{e.preventDefault();const b=$('lBtn');b.disabled=true;b.textContent='Entrando…';
   try{TOK=await api('entrar',$('lClave').value);guarda('ta_tok',TOK);LL=null;localStorage.removeItem('ta_llave');$('lClave').value='';await arrancar()}
   catch(er){entrada(String(er.message||er).replace(/^\w*Error: /,''))}finally{b.disabled=false;b.textContent='Entrar'}};
@@ -680,6 +694,18 @@ const CSS_DOC=`body{font:13px/1.45 Arial,Helvetica,sans-serif;color:#141a3a;marg
 const docSolo=(t,html)=>`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(t)}</title><style>${CSS_DOC}${CSS_XQ}@page{size:letter;margin:.45in .4in}</style></head><body>${html}</body></html>`;
 function imprimir(t,html){const w=window.open('','_blank');if(!w)return toast('El navegador bloqueó la ventana. Permite ventanas emergentes para este sitio.');w.document.write(docSolo(t,html));w.document.close();w.focus();setTimeout(()=>w.print(),300)}
 const mailHtml=txt=>`<div style="font:14px/1.55 Arial,sans-serif;color:#141a3a;white-space:pre-wrap">${esc(txt)}</div>`;
+/* ---------- registro propio: queda pendiente hasta que un gerente lo apruebe ---------- */
+let REG_ROL='usuario',REG_COM='';
+$('lReg').onclick=()=>{$('fLogin').hidden=true;$('fReg').hidden=false;$('rErr').hidden=true;$('rOk').hidden=true;
+  if(!$('rCom').firstChild)combo($('rCom'),'Busca tu nombre o escríbelo',t=>[{g:'Comerciales',o:COMERCIALES.map(n=>({v:n,t:n}))}],v=>{REG_COM=v||''},true);$('rNom').focus()};
+$('rVol').onclick=()=>{$('fReg').hidden=true;$('fLogin').hidden=false};
+$('rRol').querySelectorAll('button').forEach(b=>b.onclick=()=>{REG_ROL=b.dataset.r;$('rRol').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+$('fReg').onsubmit=async e=>{e.preventDefault();const er=m=>{$('rErr').textContent=m;$('rErr').hidden=false};$('rErr').hidden=true;
+  if($('rC1').value!==$('rC2').value)return er('Las dos claves no coinciden.');
+  const com=REG_COM||($('rCom').querySelector('input')?.value||'').trim(),b=$('rBtn');b.disabled=true;b.textContent='Enviando…';
+  try{const m=await api('registrarse',{nombre:$('rNom').value,correo:$('rMail').value,comercial:com,rol:REG_ROL,clave:$('rC1').value});
+    $('rC1').value='';$('rC2').value='';$('rOk').textContent=m;$('rOk').hidden=false;b.textContent='Solicitud enviada'}
+  catch(x){er(x.message);b.disabled=false;b.textContent='Enviar solicitud'}};
 
 /* ---------- piezas de interfaz: tabla ordenable y buscador propio ---------- */
 function tabla(el,cols,filasT,st,onRow){st.k=st.k??null;
@@ -756,7 +782,7 @@ function pintaQC(){const ts=D?tarifas(QC.pol,QC.pod,QC.eq):[],b=ts[0];if(!b){$('
    ${ts.length>1?`<div class="row"><span class="sm mut">${ts.slice(1,3).map((t,i)=>`${i+2}ª: ${esc(t.ag)} · ${esc(t.nav)} ${usd(t.tot)}`).join(' · ')}</span><span class="sm mut">${ts.length} tarifas${b.tt?' · '+b.tt+' días':''}</span></div>`:''}
    ${fu?`<div class="row sug"><span>Precio con ${esc(fu)}: ${usd(g)}</span><b>${usd(v)}</b></div><div class="row"><span>Total para ${QC.cant} × ${esc(neq(QC.eq))}</span><b>${usd(v*QC.cant)}</b></div>`:'<div class="row"><span class="sm mut">Sin casos anteriores para sugerir la ganancia.</span></div>'}`}
 function tarifasNuevas(){const hoy=hoyPa();if(!D){$('tNuevas').innerHTML='';return}
-  const h=D.mar.filter(x=>String(x.fecha).slice(0,10)===hoy&&x.total_usd>0),g={};h.forEach(x=>{const k=x.agente+'|'+x.zona_pol+'|'+x.pod+'|'+x.equipo;if(!g[k]||x.total_usd<g[k].total_usd)g[k]=x});
+  const h=D.mar.filter(x=>String(x.fecha).slice(0,10)===hoy&&x.total_usd>0&&+x.of_usd>0&&x.estado==='Cotizado'),g={};h.forEach(x=>{const k=x.agente+'|'+x.zona_pol+'|'+x.pod+'|'+x.equipo;if(!g[k]||x.total_usd<g[k].total_usd)g[k]=x});
   const L=Object.values(g).map(x=>{const t=toT(x),p=prom8(t);return {x,t,d:p?x.total_usd-p:null}}).sort((a,b)=>Math.abs(b.d||0)-Math.abs(a.d||0)).slice(0,6);
   $('tNuevas').innerHTML=L.length?`<table class="nuevas"><tbody>${L.map(({x,d})=>`<tr><td><b>${esc(x.agente)}</b></td><td>${esc(nzona(x.zona_pol))} → ${esc(npod(x.pod))} · ${esc(neq(x.equipo))}</td><td class="n">${usd(x.total_usd)}</td><td class="n ${d==null||Math.abs(d)<1?'':d>0?'dn':'up'}">${d==null?'nueva':Math.abs(d)<1?'igual':(d>0?'▲ ':'▼ ')+usd(Math.abs(d))}</td></tr>`).join('')}</tbody></table><p class="sm mut" style="margin:4px 0 0">Comparado con el promedio de 8 semanas del mismo agente y ruta.</p>`:'<p class="sm mut" style="margin:0">Hoy todavía no han llegado tarifas nuevas. La lectura del correo corre cada 15 minutos.</p>'}
 function inicio(){
@@ -1390,7 +1416,7 @@ const OPS_SN=['','No','Sí'];
 function editorCliente(host,c,alGuardar,alCancelar){const nuevo=!c,x=JSON.parse(JSON.stringify(c||{n:'',ruc:'',dir:'',tel:'',mail:'',com:esGer()?'':comDe(U.nombre),ss:'',tipo:'',inc:'',merc:'',credito:'',libres:'',seguro:'',aduana:'',corredor:'',acarreo:'',cont:[],alias:[],ship:[]}));
   const inp=(k,l,ph,t)=>`<label>${l}<input class="inp ${!nuevo&&!x[k]&&['ruc','tel','mail','dir'].includes(k)?'need':''}" data-k="${k}" type="${t||'text'}" value="${esc(x[k]||'')}" placeholder="${esc(ph||'')}"></label>`;
   const selC=(k,l,ops)=>`<label>${l}<select class="inp" data-k="${k}">${ops.map(o=>`<option ${o===(x[k]||'')?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
-  const pinta=()=>{host.innerHTML=`<div class="bh"><h2>${nuevo?'Cliente nuevo · el código lo pone el sistema':'Ficha de '+esc(x.n)+' · '+x.id}</h2>${alCancelar?'<button class="btn g" id="eCan">Cancelar</button>':''}</div>
+  host.classList.add('edc');const pinta=()=>{host.innerHTML=`<div class="bh"><h2>${nuevo?'Cliente nuevo · el código lo pone el sistema':'Ficha de '+esc(x.n)+' · '+x.id}</h2>${alCancelar?'<button class="btn g" id="eCan">Cancelar</button>':''}</div>
    <div class="adm3"><div><h3><span class="nstep">2</span>Datos de la empresa</h3>
    <div class="form" style="grid-template-columns:1fr 1fr">
     ${inp('n','Razón social *','Como aparece en la factura')}${inp('ruc','RUC y DV','ej. 155123456-2-2021 DV 45')}
@@ -1439,8 +1465,8 @@ function editorCliente(host,c,alGuardar,alCancelar){const nuevo=!c,x=JSON.parse(
 /* ---------- ADMINISTRACIÓN (gerente) ---------- */
 let aSel=null,aNuevo=false;
 function admin(){if(!esGer()){location.hash='inicio';return}
-  $('admWho').innerHTML=`👤 <b>${esc(U.nombre)}</b> · Gerente · puede crear y editar clientes, confirmar nombres del Excel, unir duplicados y ejecutar tareas del script`;
-  admCli();admPend();admPtos();tareas();bit()}
+  $('admWho').innerHTML=`👤 <b>${esc(U.nombre)}</b> · Gerente · aprueba usuarios, crea y edita clientes, confirmar nombres del Excel, unir duplicados y ejecutar tareas del script`;
+  admUsr(true);admCli();admPend();admPtos();tareas();bit()}
 function admCli(){const h=$('admCli');
   h.innerHTML=`<div class="bh"><h2>Clientes</h2><p>La base que usan la cotización y el routing. Lo que guarde aquí lo ven los comerciales en menos de un minuto.</p></div>
   <div class="row"><span class="nstep">1</span><span class="ac" id="acAdm" style="width:340px;max-width:100%"></span><span class="mut sm">o</span><button class="btn p" id="aNuevo">+ Crear cliente nuevo</button><span class="sm mut">${Object.keys(CLI).length} clientes · ${Object.values(CLI).filter(x=>!x.ruc).length} sin RUC</span></div><div id="admEd"></div>`;
@@ -1477,6 +1503,26 @@ function tareas(){$('tareas').innerHTML=TAR.map(g=>`<div class="tg"><small>${g.g
     catch(e){$('r_'+x.k).textContent='';toast('No se pudo: '+e.message)}finally{b.disabled=false}});
   $('tareas').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const x=T.find(y=>y.k===b.dataset.q);modal(x.t,`<p>${esc(x.ay)}</p>`,[])})}
 function bit(){$('tbBit').innerHTML='<thead><tr><th>Cuándo</th><th>Quién</th><th>Qué</th></tr></thead><tbody>'+(BIT.slice(0,100).map(r=>`<tr><td class="f">${fmtH(tD(r.t))}</td><td>${esc(String(r.u).split(' ')[0])}</td><td>${esc(r.m)}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">Sin movimientos todavía.</td></tr>')+'</tbody>'}
+/* ---------- usuarios y roles (solo gerente) ---------- */
+let USR=null;
+async function admUsr(recargar){const h=$('admUsr');
+  if(!USR||recargar){h.innerHTML='<div class="bh"><h2>Usuarios</h2><p>Cargando…</p></div>';try{USR=await api('usuariosAdmin',TOK)}catch(e){h.innerHTML=`<div class="bh"><h2>Usuarios</h2></div><p class="note w">No se pudo leer la lista: ${esc(e.message)}</p>`;return}}
+  const pend=USR.filter(u=>u.estado==='pendiente'),resto=USR.filter(u=>u.estado!=='pendiente'),rolT=r=>r==='gerente'?'Gerente':'Comercial';
+  const fecha=s=>s?new Date(s).toLocaleDateString('es-PA',{day:'2-digit',month:'short'}):'';
+  h.innerHTML=`<div class="bh"><h2>Usuarios${pend.length?` <span class="pill">${pend.length} por aprobar</span>`:''}</h2><p>Quien se registra no puede entrar hasta que un gerente lo apruebe. Al aprobar eliges su rol: el comercial ve solo lo suyo y el gerente ve todo y administra.</p></div>
+  ${pend.length?`<table class="tb"><thead><tr><th>Solicitud</th><th>Correo</th><th>Comercial</th><th>Pidió</th><th>Rol que le das</th><th></th></tr></thead><tbody>${pend.map(u=>`<tr data-id="${esc(u.id)}"><td><b>${esc(u.nombre)}</b><div class="sub">${fecha(u.creado)}</div></td><td>${esc(u.correo)}</td><td><span class="ac" data-com="${esc(u.id)}" style="display:block;min-width:190px"></span></td><td>${rolT(u.pide)}</td><td><div class="seg" data-rol="${esc(u.id)}"><button type="button" data-r="usuario" class="${u.pide!=='gerente'?'on':''}">Comercial</button><button type="button" data-r="gerente" class="${u.pide==='gerente'?'on':''}">Gerente</button></div></td><td style="white-space:nowrap"><button class="btn p s" data-a="aprobar">Aprobar</button> <button class="btn s" data-a="rechazar">Rechazar</button></td></tr>`).join('')}</tbody></table>`:'<p class="sm mut" style="margin:0 0 8px">No hay solicitudes por aprobar.</p>'}
+  <table class="tb" style="margin-top:8px"><thead><tr><th>Usuario</th><th>Correo</th><th>Comercial</th><th>Rol</th><th>Estado</th><th></th></tr></thead><tbody>${resto.map(u=>`<tr data-id="${esc(u.id)}"><td><b>${esc(u.nombre)}</b>${u.por?`<div class="sub">aprobó ${esc(u.por)}</div>`:''}</td><td>${esc(u.correo||'')}</td><td>${esc(u.comercial?comCorto(u.comercial):'—')}</td><td>${u.base||u.id===U.id?rolT(u.rol):`<div class="seg" data-rolc="${esc(u.id)}"><button type="button" data-r="usuario" class="${u.rol!=='gerente'?'on':''}">Comercial</button><button type="button" data-r="gerente" class="${u.rol==='gerente'?'on':''}">Gerente</button></div>`}</td><td><span class="est ${u.estado}">${u.estado==='activo'?'Activo':'Desactivado'}</span></td><td>${u.base?'<span class="sub">cuenta del script</span>':u.id===U.id?'<span class="sub">tu cuenta</span>':`<button class="btn s" data-a="${u.estado==='activo'?'desactivar':'activar'}">${u.estado==='activo'?'Desactivar':'Activar'}</button>`}</td></tr>`).join('')}</tbody></table>`;
+  const rolDe=id=>h.querySelector(`[data-rol="${id}"] .on,[data-rolc="${id}"] .on`)?.dataset.r||'usuario',coms={};
+  h.querySelectorAll('[data-com]').forEach(el=>{const id=el.dataset.com,u=USR.find(x=>x.id===id);coms[id]=u.comercial||'';combo(el,'Nombre comercial',()=>[{g:'Comerciales',o:COMERCIALES.map(n=>({v:n,t:n}))}],v=>{coms[id]=v||''},true);if(u.comercial)el.set(u.comercial,u.comercial)});
+  h.querySelectorAll('.seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=async()=>{sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+    if(sg.dataset.rolc)await accion(sg.dataset.rolc,'rol')}));
+  const accion=async(id,a)=>{const u=USR.find(x=>x.id===id),inp=h.querySelector(`[data-com="${id}"] input`);
+    const pide=(m,l)=>new Promise(r=>modal('Confirmar',`<p>${esc(m)}</p>`,[[l,()=>{cerrarModal();r(true)}]])).catch(()=>false);
+    if(a==='rechazar'&&!(await pide(`¿Rechazar la solicitud de ${u.nombre}? No podrá entrar.`,'Rechazar')))return;
+    if(a==='desactivar'&&!(await pide(`¿Desactivar a ${u.nombre}? Se cierra su sesión y no podrá entrar hasta que lo actives.`,'Desactivar')))return;
+    try{USR=await api('gestionarUsuario',TOK,{id,accion:a,rol:rolDe(id),comercial:coms[id]||(inp?inp.value.trim():u.comercial||'')});
+      const m={aprobar:'Aprobó la cuenta de ',rechazar:'Rechazó la solicitud de ',desactivar:'Desactivó a ',activar:'Activó a ',rol:'Cambió el rol de '}[a]+u.nombre;bitLocal(m);toast(m+'.');admUsr()}catch(e){toast(e.message)}};
+  h.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>accion(b.closest('tr').dataset.id,b.dataset.a))}
 
 
 /* ---------- MAPAS (OpenStreetMap, estilo del tablero de asignación) ---------- */
