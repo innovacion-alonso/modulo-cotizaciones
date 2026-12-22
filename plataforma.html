@@ -320,6 +320,9 @@ header.top .who{position:relative;margin-left:auto}
 .resB .rb:hover{background:#f3f6fb}.resB .rb.sg{border-color:var(--azul);border-style:dashed}
 .resB .rb.on{background:var(--azul);border-color:var(--azul);color:#fff}.resB .rb.x{color:var(--mut)}
 #mbody>.resB{margin:0 0 10px;padding:8px 10px;background:#f5f7fb;border-radius:8px}
+.pcMas{padding:8px 0 2px;text-align:center}
+#chevs button small{font-size:10.5px;color:var(--mut);margin-left:4px;font-weight:500}
+.block.pasos{margin-bottom:12px}
 
 </style>
 </head>
@@ -346,6 +349,7 @@ header.top .who{position:relative;margin-left:auto}
 
 <section id="v-inicio" class="view">
  <div class="mes" id="iMes"></div>
+ <div class="block pasos"><div class="bh"><h2 id="saludo">Tus cotizaciones abiertas</h2><p>toca un paso para filtrar · toca una fila para abrirla</p></div><div class="emb" id="chevs"></div><div class="scroll"><table id="tbTrab"></table></div></div>
  <div class="gtop">
   <div class="block"><div class="bh"><h2 id="tHoy">Para hoy</h2><p id="sHoy"></p><button class="btn p" id="nueva">+ Nueva solicitud</button></div><div id="tareasHoy"></div></div>
   <div class="colr">
@@ -353,7 +357,6 @@ header.top .who{position:relative;margin-left:auto}
    <div class="block"><div class="bh"><h2>Tarifas nuevas hoy</h2><p>de los correos de los agentes</p></div><div id="tNuevas"></div></div>
   </div>
  </div>
- <div class="block"><div class="bh"><h2 id="saludo">Tus cotizaciones abiertas</h2><p>toca un paso para filtrar · toca una fila para abrirla</p></div><div class="emb" id="chevs"></div><div class="scroll"><table id="tbTrab"></table></div></div>
 </section>
 
 <section id="v-mesa" class="view">
@@ -813,7 +816,7 @@ function inicio(){
   cotizarRapido();tarifasNuevas();
   $('saludo').textContent=esGer()?(S.icom?'Cotizaciones abiertas de '+comCorto(S.icom):'Cotizaciones abiertas del equipo'):'Tus cotizaciones abiertas';
   const c={};ab.forEach(q=>c[q.est]=(c[q.est]||0)+1);
-  $('chevs').innerHTML=`<button class="${fPaso?'':'on'}" data-e="">Todas<b>${ab.length}</b></button><span class="sep">|</span>`+ESTADOS.slice(0,7).map((e,i)=>`<button class="${fPaso===e?'on':''} ${c[e]?'':'z'}" data-e="${e}">${i+1}. ${e}<b>${c[e]||0}</b></button>`).join('');
+  $('chevs').innerHTML=`<button class="${fPaso?'':'on'}" data-e="">Todas<b>${ab.length}</b></button><span class="sep">|</span>`+ESTADOS.slice(0,7).map((e,i)=>{const x=e==='Enviada'?espExcel():0;return `<button class="${fPaso===e?'on':''} ${c[e]||x?'':'z'}" data-e="${e}" ${x?`title="Además, ${x} del Excel marcadas Esperando respuesta: están en Para hoy"`:''}>${i+1}. ${e}<b>${c[e]||0}</b>${x?`<small>+${x} Excel</small>`:''}</button>`}).join('');
   $('chevs').querySelectorAll('button').forEach(b=>b.onclick=()=>{fPaso=b.dataset.e||null;inicio()});
   const f=ab.filter(q=>!fPaso||q.est===fPaso);
   if(!Q.length){$('tbTrab').innerHTML=`<tbody><tr><td class="mut">Todavía no hay cotizaciones en la plataforma. Crea la primera con “Nueva solicitud” o con Cotizar rápido.</td></tr></tbody>`;return}
@@ -938,8 +941,9 @@ function resModal(h){atarRes($('mbody'),()=>h,()=>{const b=$('mbody').querySelec
 function pintaPC(PC){if(!PC.length)return;const box=$('tareasHoy'),idx={};PC.forEach(p=>idx[p.h.id]=p.h);
   const nv=PC.filter(p=>p.vig).length;
   box.insertAdjacentHTML('beforeend',`<div class="pcH"><b>Del Excel, por clasificar · ${PC.length}</b><span class="sm mut">${nv?nv+' siguen vigentes. ':''}El Excel no dice si el cliente aprobó: márcalas una vez. No cuentan en tu tasa de aprobación.</span></div>`+
-    PC.map(({h,vig})=>{const cli=esc(cliNom(h.cliId,h.cli)||h.cli||'(sin cliente)'),ruta=`${esc(nzona(h.pol)||h.pol||'—')} → ${esc(npod(h.pod)||h.pod||'—')}${h.eq?', '+(h.cant>1?h.cant+' × ':'')+esc(neq(h.eq)):''}`,esp=h.res&&h.res.r==='esperando';
-      return `<div class="task pc"><span class="tagt ${esp?'tg-s':vig?'tg-r':'tg-x'}">${esp?'Esperando':vig?'Vigente':'Por clasificar'}</span><div><div class="q">${cli}<span>${esc(h.id)}</span>${esGer()?`<span>${esc(comCorto(h.com))}</span>`:''}</div><div class="w">${h.fecha?'Del '+fF(h.fecha):'Sin fecha en el Excel'} · ${ruta} · ${validTxtH(h)}</div>${barraRes(h)}</div><button class="btn s" data-h="${esc(h.id)}">Ver</button></div>`}).join(''));
+    PC.slice(0,S.pcTodo?PC.length:5).map(({h,vig})=>{const cli=esc(cliNom(h.cliId,h.cli)||h.cli||'(sin cliente)'),ruta=`${esc(nzona(h.pol)||h.pol||'—')} → ${esc(npod(h.pod)||h.pod||'—')}${h.eq?', '+(h.cant>1?h.cant+' × ':'')+esc(neq(h.eq)):''}`,esp=h.res&&h.res.r==='esperando';
+      return `<div class="task pc"><span class="tagt ${esp?'tg-s':vig?'tg-r':'tg-x'}">${esp?'Esperando':vig?'Vigente':'Por clasificar'}</span><div><div class="q">${cli}<span>${esc(h.id)}</span>${esGer()?`<span>${esc(comCorto(h.com))}</span>`:''}</div><div class="w">${h.fecha?'Del '+fF(h.fecha):'Sin fecha en el Excel'} · ${ruta} · ${validTxtH(h)}</div>${barraRes(h)}</div><button class="btn s" data-h="${esc(h.id)}">Ver</button></div>`}).join('')+(PC.length>5?`<div class="pcMas"><button class="btn s" id="pcMas">${S.pcTodo?'Ver solo las primeras 5':'Ver las '+(PC.length-5)+' restantes'}</button></div>`:''));
+  if($('pcMas'))$('pcMas').onclick=()=>{S.pcTodo=!S.pcTodo;inicio()};
   box.querySelectorAll('button[data-h]').forEach(b=>b.onclick=()=>{const r=filas().find(x=>x.src==='excel'&&x.id===b.dataset.h);if(r)verFila(r)});
   atarRes(box,id=>idx[id])}
 /* ── Menú del usuario (esquina superior derecha) ── */
@@ -950,6 +954,7 @@ $('umBtn').onclick=e=>{e.stopPropagation();const m=$('umMenu'),abre=m.hidden;if(
 document.addEventListener('click',e=>{if(!$('umMenu').hidden&&!e.target.closest('.who')){$('umMenu').hidden=true;$('umBtn').setAttribute('aria-expanded','false')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('umMenu').hidden=true});
 ['miMail','instalar','salir'].forEach(i=>$(i).addEventListener('click',()=>{$('umMenu').hidden=true}));
+function espExcel(){const quien=esGer()?S.icom:comDe(U.nombre),d0=hoy0();return H.filter(h=>h.res&&h.res.r==='esperando'&&(!quien||h.com===quien)&&(!h.valid||h.valid>=d0)).length}
 
 const esFCL=q=>EQS.includes(q.eq)&&PANAMA.includes(q.pod);
 const vigTxt=t=>{if(!t.vig)return '<span class="chip warn">sin vencimiento</span>';const dv=dd(t.vig);return `<span class="chip ${dv<0?'bad':dv<=2?'warn':'ok'}">${dv<0?'venció '+fmt(t.vig):dv===0?'vence hoy':dv===1?'vence mañana':'hasta '+fmt(t.vig)}</span>`};
