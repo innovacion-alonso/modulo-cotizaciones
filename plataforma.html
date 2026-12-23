@@ -323,6 +323,10 @@ header.top .who{position:relative;margin-left:auto}
 .pcMas{padding:8px 0 2px;text-align:center}
 #chevs button small{font-size:10.5px;color:var(--mut);margin-left:4px;font-weight:500}
 .block.pasos{margin-bottom:12px}
+/* v3.5 editar usuario */
+.fgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.fgrid2 .fl>span:first-child{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+.fgrid2 .fix{padding:7px 10px;border:1px dashed var(--bd);border-radius:8px;background:#f7f9fc;font-size:13px}.fgrid2 .sub{display:block;font-size:11px;color:var(--mut);margin-top:3px}
+@media(max-width:600px){.fgrid2{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -693,8 +697,8 @@ async function arrancar(){
   render();
   api('llaveDatos',TOK).then(x=>{LL=x;guarda('ta_llave',x);U=x.usuario;EQUIPO=x.equipo||[]}).catch(e=>{if(esSesion(e))entrada('Tu sesión venció. Entra otra vez.')});
 }
-function frescura(){const g=IDX&&IDX.generado?new Date(IDX.generado):null;if($('umPt')){const viejo=!g||Date.now()-g>3*36e5;$('umPt').className='pt'+(viejo?' viejo':'');$('umBtn').title=g?'Datos publicados '+fmtH(g):'Sin datos publicados'}
-  $('frescura').innerHTML=`<span class="pt"></span>${g?'Datos publicados '+fmtH(g):''}<br>${D.act.filter(x=>x.est==='vigente'||x.est==='confirmar').length} tarifas vigentes · ${Object.keys(CLI).length} clientes · ${H.length.toLocaleString('en-US')} del Excel`;
+function frescura(){const g=IDX&&IDX.generado?new Date(IDX.generado):null;if($('umPt')){const viejo=!g||Date.now()-g>24*36e5;$('umPt').className='pt'+(viejo?' viejo':'');$('umBtn').title=g?(viejo?'Hace más de un día que no llegan datos nuevos. ':'')+'Últimos datos nuevos '+fmtH(g):'Sin datos publicados'}
+  $('frescura').innerHTML=`<span class="pt"></span>${g?'Últimos datos nuevos '+fmtH(g):''}<br>El correo de tarifas se revisa cada 15 min.<br>${D.act.filter(x=>x.est==='vigente'||x.est==='confirmar').length} tarifas vigentes · ${Object.keys(CLI).length} clientes · ${H.length.toLocaleString('en-US')} del Excel`;
   const np=Object.keys(PEND).length;$('bAdm').textContent=np||''}
 /* Cada 2 minutos mira si el script publicó algo nuevo (solo baja el índice). */
 setInterval(async()=>{if(!IDX||document.hidden||!LLAVES)return;try{const ix=await leerIndice();if(ix.generado===IDX.generado)return;
@@ -1603,7 +1607,7 @@ async function admUsr(recargar){const h=$('admUsr');
   const fecha=s=>s?new Date(s).toLocaleDateString('es-PA',{day:'2-digit',month:'short'}):'';
   h.innerHTML=`<div class="bh"><h2>Usuarios${pend.length?` <span class="pill">${pend.length} por aprobar</span>`:''}</h2><p>Quien se registra no puede entrar hasta que un gerente lo apruebe. Al aprobar eliges su rol: el comercial ve solo lo suyo y el gerente ve todo y administra.</p></div>
   ${pend.length?`<table class="tb"><thead><tr><th>Solicitud</th><th>Correo</th><th>Comercial</th><th>Pidió</th><th>Rol que le das</th><th></th></tr></thead><tbody>${pend.map(u=>`<tr data-id="${esc(u.id)}"><td><b>${esc(u.nombre)}</b><div class="sub">${fecha(u.creado)}</div></td><td>${esc(u.correo)}</td><td><span class="ac" data-com="${esc(u.id)}" style="display:block;min-width:190px"></span></td><td>${rolT(u.pide)}</td><td><div class="seg" data-rol="${esc(u.id)}"><button type="button" data-r="usuario" class="${u.pide!=='gerente'?'on':''}">Comercial</button><button type="button" data-r="gerente" class="${u.pide==='gerente'?'on':''}">Gerente</button></div></td><td style="white-space:nowrap"><button class="btn p s" data-a="aprobar">Aprobar</button> <button class="btn s" data-a="rechazar">Rechazar</button></td></tr>`).join('')}</tbody></table>`:'<p class="sm mut" style="margin:0 0 8px">No hay solicitudes por aprobar.</p>'}
-  <table class="tb" style="margin-top:8px"><thead><tr><th>Usuario</th><th>Correo</th><th>Comercial</th><th>Rol</th><th>Estado</th><th></th></tr></thead><tbody>${resto.map(u=>`<tr data-id="${esc(u.id)}"><td><b>${esc(u.nombre)}</b>${u.por?`<div class="sub">aprobó ${esc(u.por)}</div>`:''}</td><td>${esc(u.correo||'')}</td><td>${esc(u.comercial?comCorto(u.comercial):'—')}</td><td>${u.base||u.id===U.id?rolT(u.rol):`<div class="seg" data-rolc="${esc(u.id)}"><button type="button" data-r="usuario" class="${u.rol!=='gerente'?'on':''}">Comercial</button><button type="button" data-r="gerente" class="${u.rol==='gerente'?'on':''}">Gerente</button></div>`}</td><td><span class="est ${u.estado}">${u.estado==='activo'?'Activo':'Desactivado'}</span></td><td><div class="row" style="gap:5px;flex-wrap:wrap">${u.id===U.id?'<span class="sub">tu cuenta</span>':(u.estado==='activo'?'<button class="btn s" data-k="1">Clave temporal</button>':'')+(u.base?'':`<button class="btn s" data-a="${u.estado==='activo'?'desactivar':'activar'}">${u.estado==='activo'?'Desactivar':'Activar'}</button>`)}</div></td></tr>`).join('')}</tbody></table>`;
+  <table class="tb" style="margin-top:8px"><thead><tr><th>Usuario</th><th>Correo</th><th>Comercial</th><th>Rol</th><th>Estado</th><th></th></tr></thead><tbody>${resto.map(u=>`<tr data-id="${esc(u.id)}"><td><b>${esc(u.nombre)}</b>${u.por?`<div class="sub">aprobó ${esc(u.por)}</div>`:''}</td><td>${u.correo?esc(u.correo):'<span class="sub falta">sin correo</span>'}</td><td>${esc(u.comercial?comCorto(u.comercial):'—')}</td><td>${rolT(u.rol)}</td><td><span class="est ${u.estado}">${u.estado==='activo'?'Activo':'Desactivado'}</span></td><td><div class="row" style="gap:5px;flex-wrap:wrap"><button class="btn s" data-e="1">Editar</button>${u.id===U.id?'<span class="sub">tu cuenta</span>':(u.estado==='activo'?'<button class="btn s" data-k="1">Clave temporal</button>':'')}</div></td></tr>`).join('')}</tbody></table>`;
   const rolDe=id=>h.querySelector(`[data-rol="${id}"] .on,[data-rolc="${id}"] .on`)?.dataset.r||'usuario',coms={};
   h.querySelectorAll('[data-com]').forEach(el=>{const id=el.dataset.com,u=USR.find(x=>x.id===id);coms[id]=u.comercial||'';combo(el,'Nombre comercial',()=>[{g:'Comerciales',o:COMERCIALES.map(n=>({v:n,t:n}))}],v=>{coms[id]=v||''},true);if(u.comercial)el.set(u.comercial,u.comercial)});
   h.querySelectorAll('.seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=async()=>{sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
@@ -1615,7 +1619,28 @@ async function admUsr(recargar){const h=$('admUsr');
     try{USR=await api('gestionarUsuario',TOK,{id,accion:a,rol:rolDe(id),comercial:coms[id]||(inp?inp.value.trim():u.comercial||'')});
       const m={aprobar:'Aprobó la cuenta de ',rechazar:'Rechazó la solicitud de ',desactivar:'Desactivó a ',activar:'Activó a ',rol:'Cambió el rol de '}[a]+u.nombre;bitLocal(m);toast(m+'.');admUsr()}catch(e){toast(e.message)}};
   h.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>accion(b.closest('tr').dataset.id,b.dataset.a));
-  h.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>claveTemp(USR.find(x=>x.id===b.closest('tr').dataset.id)))}
+  h.querySelectorAll('button[data-k]').forEach(b=>b.onclick=()=>claveTemp(USR.find(x=>x.id===b.closest('tr').dataset.id)));
+  h.querySelectorAll('button[data-e]').forEach(b=>b.onclick=()=>editarUsr(USR.find(x=>x.id===b.closest('tr').dataset.id)))}
+/* Editar una cuenta: nombre y apellido, correo, comercial, rol y estado. */
+function editarUsr(u){const yo=u.id===U.id,seg=(n,a,b,v)=>`<div class="seg" id="${n}"><button type="button" data-r="${a[0]}" class="${v===a[0]?'on':''}">${a[1]}</button><button type="button" data-r="${b[0]}" class="${v===b[0]?'on':''}">${b[1]}</button></div>`;
+  modal('Editar usuario',`<div class="fgrid2">
+   <label class="fl">Nombre y apellido<input id="euNom" value="${esc(u.nombre||'')}" maxlength="60" placeholder="Nombre Apellido"></label>
+   <label class="fl">Correo<input id="euMail" type="email" value="${esc(u.correo||'')}" maxlength="80" placeholder="nombre@alonso-panama.com"></label>
+   <div class="fl"><span>Nombre comercial</span>${u.base?`<div class="fix">${esc(u.comercial||'—')}</div><span class="sub">Fijo: con este nombre se enlazan sus cotizaciones del Excel.</span>`:'<span class="ac" id="euCom" style="display:block"></span><span class="sub">Con este nombre se enlazan sus cotizaciones.</span>'}</div>
+   <div class="fl"><span>Rol</span>${yo?`<div class="fix">${u.rol==='gerente'?'Gerente':'Comercial'}</div><span class="sub">Tu propio rol lo cambia otro gerente.</span>`:seg('euRol',['usuario','Comercial'],['gerente','Gerente'],u.rol==='gerente'?'gerente':'usuario')}</div>
+   ${yo?'':`<div class="fl"><span>Estado</span>${seg('euEst',['activo','Activo'],['inactivo','Desactivado'],u.estado==='inactivo'?'inactivo':'activo')}<span class="sub">Al desactivarlo se cierra su sesión y no puede entrar.</span></div>`}
+  </div><p class="note w" id="euErr" hidden></p>`,[['Guardar',async()=>{const v=id=>$(id)?.querySelector('.on')?.dataset.r,err=m=>{$('euErr').hidden=false;$('euErr').textContent=m};
+    const d={id:u.id,nombre:$('euNom').value.trim(),correo:$('euMail').value.trim(),rol:yo?u.rol:v('euRol'),estado:yo?u.estado:v('euEst')};
+    if(!u.base)d.comercial=euCom;
+    if(d.nombre.length<3)return err('Escribe el nombre y apellido.');
+    if(d.correo&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.correo))return err('El correo no es válido.');
+    try{USR=await api('editarUsuario',TOK,d);const m='Editó la cuenta de '+d.nombre;bitLocal(m);cerrarModal();toast(m+'.');
+      if(yo){U.nombre=d.nombre;U.correo=d.correo;if(LL){LL.usuario.nombre=d.nombre;LL.usuario.correo=d.correo;guarda('ta_llave',LL)}$('quien').textContent=d.nombre.split(' ')[0];umPinta()}
+      admUsr()}catch(e){err(e.message)}}]]);
+  let euCom=u.comercial||'';
+  if(!u.base){const el=$('euCom');combo(el,'Nombre comercial',()=>[{g:'Comerciales',o:COMERCIALES.map(n=>({v:n,t:n}))}],x=>{euCom=x||''},true);if(u.comercial)el.set(u.comercial,u.comercial)}
+  document.querySelectorAll('#modal .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))));
+  $('euNom').focus()}
 
 
 /* ---------- MAPAS (OpenStreetMap, estilo del tablero de asignación) ---------- */
