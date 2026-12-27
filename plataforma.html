@@ -327,6 +327,28 @@ header.top .who{position:relative;margin-left:auto}
 .fgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.fgrid2 .fl>span:first-child{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
 .fgrid2 .fix{padding:7px 10px;border:1px dashed var(--bd);border-radius:8px;background:#f7f9fc;font-size:13px}.fgrid2 .sub{display:block;font-size:11px;color:var(--mut);margin-top:3px}
 @media(max-width:600px){.fgrid2{grid-template-columns:1fr}}
+/* v3.6: modo oscuro (invierte la pantalla y devuelve sus colores a fotos, logo y mapas) */
+html.oscuro{background:#fff;filter:invert(.9) hue-rotate(180deg)}
+html.oscuro img,html.oscuro svg image,html.oscuro .leaflet-tile-pane,html.oscuro video,html.oscuro canvas{filter:invert(1) hue-rotate(180deg)}
+html.oscuro .umb .pt{filter:invert(1) hue-rotate(180deg)}
+/* punto de sincronización */
+.umb .pt.sube{background:var(--cian);animation:late 1s ease-in-out infinite}.umb .pt.off{background:#d9534f}
+@keyframes late{50%{opacity:.35}}
+/* costeo: tarifa a mano visible */
+details.manual{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#f8fafd}
+details.manual[open]{border-color:var(--azul)}details.manual summary{cursor:pointer}
+label.chk{display:flex;gap:8px;align-items:center;font-size:12.5px}
+.btn.ghost{background:transparent;border-color:var(--bd);color:var(--mut)}.btn.ghost:hover{color:#b3261e;border-color:#e3b4b0}
+/* inicio: título de los números del mes */
+#iMes .k.t .kt{display:block;font-size:13px}
+/* tour guiado */
+#tourO{position:fixed;inset:0;z-index:200}#tourO .tHole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,15,40,.55);transition:all .2s;pointer-events:none}
+#tourO .tBox{position:fixed;background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}#tourO .tT{display:block;font-size:14px;margin-bottom:4px}#tourO .tX{margin:0 0 10px;font-size:13px;line-height:1.45}
+/* botón de seguir: arriba, fijo al bajar, y en verde para distinguirlo del azul */
+.sigbar{position:sticky;top:58px;z-index:20;display:flex;align-items:center;justify-content:flex-end;gap:12px;margin:0 0 10px;padding:8px 10px;background:#f3f9ea;border:1px solid #cfe3b0;border-radius:10px}
+#sig{background:#3d7a12;border-color:#3d7a12;color:#fff;font-weight:600}#sig:hover{background:#336810}#sig:disabled{background:#c9d3bf;border-color:#c9d3bf;color:#5b6650;cursor:not-allowed}
+html.oscuro header.top .marca img,html.oscuro header.top img{background:#fff;border-radius:6px;padding:2px 6px}
+.ch{margin-top:14px;padding:10px 12px;border:1px dashed #c9b37a;border-radius:10px;background:#fffbf0}.ch tr.mut td{color:var(--mut)}
 
 </style>
 </head>
@@ -335,7 +357,7 @@ header.top .who{position:relative;margin-left:auto}
  <h1 class="marca"><img src="logo.png" alt="Alonso Forwarding Panamá"><span>Cotizaciones</span></h1>
  <div class="ver" id="verBox" hidden><span>Ver</span><span class="ac" id="acVer"></span></div>
  <div class="who"><button class="umb" id="umBtn" hidden aria-haspopup="true" aria-expanded="false"><span class="pt" id="umPt"></span><span id="quien"></span><span class="car">▾</span></button>
-  <div class="umenu" id="umMenu" hidden><div class="umh" id="umH"></div><button id="miMail" hidden>Correo</button><button id="miClave">Cambiar mi clave</button><button id="instalar" hidden>Instalar app en este equipo</button><div class="estado" id="frescura"></div><button id="salir" hidden>Salir</button></div></div>
+  <div class="umenu" id="umMenu" hidden><div class="umh" id="umH"></div><button id="miMail" hidden>Mis datos</button><button id="miClave">Cambiar mi clave</button><button id="miTema">Modo oscuro</button><button id="miTour">Tour guiado</button><button id="instalar" hidden>Instalar app en este equipo</button><div class="estado" id="frescura"></div><button id="salir" hidden>Salir</button></div></div>
 </header>
 <div class="wrap">
  <nav class="tabs" id="nav" role="tablist" style="visibility:hidden">
@@ -549,7 +571,7 @@ const pc=v=>v==null||!isFinite(v)?'—':(Math.round(v*10)/10).toLocaleString('es
 const fF=d=>d?d.toLocaleDateString('es-PA',{day:'2-digit',month:'short',year:'2-digit'}):'—';
 
 const esGer=()=>U&&U.rol==='gerente';
-const comDe=n=>{const e=EQUIPO.find(x=>x.nombre===n);return e&&e.comercial?e.comercial:(n||'')};
+const comDe=n=>{const e=EQUIPO.find(x=>x.nombre===n||(x.antes||[]).includes(n));return e?(e.comercial||e.nombre):(n||'')};
 const verCom=()=>esGer()?S.icom:comDe(U.nombre);
 const visibles=()=>{const c=verCom();return c?Q.filter(q=>comDe(q.com)===c):Q};
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),5500)};
@@ -634,7 +656,7 @@ function cargarPlat(){
   Q=(op.cotizaciones||[]).filter(q=>q&&q.v===2);
   OLDQ=(op.cotizaciones||[]).filter(q=>q&&q.v!==2&&(q.cliente||q.num)).map(q=>deExcel(q,'plat'));
   H=(hi.historico||[]).filter(h=>h&&(h.cliente||(h.items||[]).length)).map(h=>deExcel(h,'excel'));resLocal();
-  aplicarRecientes();
+  aplicarRecientes();quitarBorradas();cargarTarm(cat);CHIST=Object.values(cat.costosh||{});
   Q.sort((a,b)=>String(b.creada||'').localeCompare(String(a.creada||'')));
 }
 /* ---------- una sola base: plataforma + Excel, con cliente y puertos normalizados ---------- */
@@ -653,11 +675,58 @@ function aplicarRecientes(){const rec=lee(REC)||{},g=(IDX&&IDX.plat&&IDX.plat.op
     const i=Q.findIndex(q=>q.id===id);if(i>=0)Q[i]=r.q;else Q.push(r.q)}
   if(cambio)guarda(REC,rec);
   const pend=Object.values(rec).filter(r=>r.pend);if(pend.length)setTimeout(()=>pend.forEach(r=>subirQ(r.q)),1500)}
-const tGuardar={};
-function guardarQ(q,ya){q.mod=iso();FILAS=null;const rec=lee(REC)||{};rec[q.id]={q,t:'',pend:true};guarda(REC,rec);
-  clearTimeout(tGuardar[q.id]);if(ya)return subirQ(q);tGuardar[q.id]=setTimeout(()=>subirQ(q),1200)}
-async function subirQ(q){try{const r=await api('guardar',TOK,'cotizaciones',[{id:q.id,data:q}],[]);const rec=lee(REC)||{};if(rec[q.id]&&rec[q.id].q.mod===q.mod){rec[q.id]={q,t:r.ahora,pend:false};guarda(REC,rec)}}
-  catch(e){if(esSesion(e))return entrada('Tu sesión venció. Entra otra vez; lo que cambiaste quedó guardado en este equipo.');toast('No se pudo guardar en el servidor ('+e.message+'). Quedó en este equipo y se reintenta al volver a abrir.')}}
+/* Guardar: el cambio queda al instante en este equipo y se sube por detrás, en lotes (una llamada para todo lo pendiente). */
+const PEND_Q={};let tLote=null,enVuelo=false,espera=2500;
+function guardarQ(q,ya){q.mod=iso();FILAS=null;const rec=lee(REC)||{};rec[q.id]={q,t:'',pend:true};guarda(REC,rec);subirQ(q,ya)}
+function subirQ(q,ya){if(q.tmp)return numerar(q);PEND_Q[q.id]=q;clearTimeout(tLote);tLote=setTimeout(subirLote,ya?300:espera)}
+async function subirLote(){if(enVuelo){clearTimeout(tLote);tLote=setTimeout(subirLote,1500);return}
+  const qs=Object.values(PEND_Q).filter(q=>!q.tmp);if(!qs.length)return;qs.forEach(q=>delete PEND_Q[q.id]);enVuelo=true;sync(1);
+  try{const r=await api('guardar',TOK,'cotizaciones',qs.map(q=>({id:q.id,data:q})),[]);const rec=lee(REC)||{};
+    qs.forEach(q=>{if(rec[q.id]&&rec[q.id].q.mod===q.mod)rec[q.id]={q,t:r.ahora,pend:false}});guarda(REC,rec);espera=2500;sync(0)}
+  catch(e){qs.forEach(q=>{if(!PEND_Q[q.id])PEND_Q[q.id]=q});sync(2);if(esSesion(e))return entrada('Tu sesión venció. Entra otra vez; lo que cambiaste quedó guardado en este equipo.');espera=Math.min(espera*2,60000)}
+  finally{enVuelo=false;if(Object.keys(PEND_Q).length){clearTimeout(tLote);tLote=setTimeout(subirLote,espera)}}}
+/* Estado de la sincronización en el punto del menú: 1 subiendo, 2 sin conexión (se reintenta), 0 al día. */
+function sync(s){const p=$('umPt');if(!p)return;p.classList.toggle('sube',s===1);p.classList.toggle('off',s===2);if(s===2)$('umBtn').title='Sin conexión con el servidor: tus cambios están guardados en este equipo y se suben solos.'}
+addEventListener('beforeunload',e=>{if(Object.keys(PEND_Q).length||Q.some(q=>q.tmp)){subirLote();e.preventDefault()}});
+/* Nueva cotización al instante: número provisional en este equipo; el servidor pone el AF por detrás. */
+const numerando={};
+function crearLocal(d){const t=iso(),id='NUEVA-'+Date.now().toString(36).toUpperCase().slice(-6);
+  const q=Object.assign({},d,{id,tmp:id,v:2,com:(esGer()&&d.com)||U.nombre,est:'Solicitud',desde:t,creada:t,ev:[{a:'Solicitud',t,u:U.nombre}],mod:t});
+  const rec=lee(REC)||{};rec[id]={q,t:'',pend:true};guarda(REC,rec);Q.unshift(q);FILAS=null;numerar(q);return q}
+async function numerar(q){const tmp=q.tmp;if(!tmp||numerando[tmp])return;numerando[tmp]=1;sync(1);
+  try{const d=Object.assign({},q,{ck:tmp});delete d.id;delete d.tmp;const r=await api('nuevaCot',TOK,d);
+    const cur=Q.find(x=>x.tmp===tmp)||q,viejo=cur.id;cur.id=r.id;delete cur.tmp;cur.guardada=r.guardada;
+    const rec=lee(REC)||{};delete rec[viejo];rec[r.id]={q:cur,t:'',pend:true};guarda(REC,rec);FILAS=null;
+    if(S.sel===viejo)S.sel=r.id;renombrarEnPantalla(viejo,r.id);toast(`Quedó numerada: ${r.id}.`);subirQ(cur,true)}
+  catch(e){sync(2);if(esSesion(e))return entrada('Tu sesión venció. Entra otra vez; la solicitud quedó guardada en este equipo.');toast('Sin conexión con el servidor: la solicitud quedó en este equipo y se numera sola al reconectar.');setTimeout(()=>{const c=Q.find(x=>x.tmp===tmp);if(c)numerar(c)},30000)}
+  finally{delete numerando[tmp]}}
+function renombrarEnPantalla(a,b){const ocupado=document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
+  if(!ocupado&&!$('modal').classList.contains('on')&&$('umMenu').hidden&&!$('tourO')){render();return}
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(n.nodeValue.includes(a))n.nodeValue=n.nodeValue.split(a).join(b)}
+/* Eliminar: sale de la lista al instante; el servidor la guarda aparte (no se pierde el número). */
+const BOR='af_borradas_v1';
+function quitarBorradas(){const b=lee(BOR)||{},g=(IDX&&IDX.plat&&IDX.plat.operacion&&IDX.plat.operacion.g)||'';let c=false;
+  for(const id in b){if(b[id]<=g&&!Q.some(q=>q.id===id)){delete b[id];c=true}}if(c)guarda(BOR,b);Q=Q.filter(q=>!b[q.id])}
+async function eliminarCot(q){const ok=await new Promise(r=>modal('Eliminar cotización',`<p>¿Eliminar <b>${esc(q.id)}</b> de ${esc(cliNom(q.cliId,q.cli)||'este cliente')}? Sale de las listas y de los indicadores. El número no se vuelve a usar.</p><label class="fl" style="margin-top:8px">Motivo (opcional)<input id="elMot" maxlength="120" placeholder="Duplicada, prueba, el cliente desistió…"></label>`,[['Eliminar',()=>{const m=$('elMot').value.trim();cerrarModal();r(m||' ')}]])).catch(()=>false);
+  if(!ok)return;const mot=ok.trim(),b=lee(BOR)||{};b[q.id]=iso();guarda(BOR,b);const rec=lee(REC)||{};delete rec[q.id];guarda(REC,rec);delete PEND_Q[q.id];
+  Q=Q.filter(x=>x!==q);FILAS=null;if(S.sel===q.id)S.sel=null;render();toast(`${q.id} eliminada.`);
+  if(q.tmp)return;try{await api('eliminarCot',TOK,q.id,mot)}catch(e){toast('No se pudo eliminar en el servidor: '+e.message);delete b[q.id];guarda(BOR,b);Q.unshift(q);FILAS=null;render()}}
+/* Tarifas escritas a mano: catálogo compartido para rutas que no llegan por correo (Europa, Sudamérica, etc.). */
+const TML='af_tarm_v1';let TARM={},CHIST=[];
+/* Último costo conocido por ruta, sacado de los Routing Orders (fuera de Asia). Es histórico: se confirma con el agente. */
+const eqDeCH=e=>/^20/.test(e)?['20GP']:/^40/.test(e)?['40HQ','40NOR']:/LCL/.test(e)?['LCL']:/AERE/i.test(e)?['Aéreo']:[];
+function costosRuta(q){const a=ptoCod(q.pol),b=ptoCod(q.pod),za=sinAc(nzona(q.pol)||q.pol||''),zb=sinAc(npod(q.pod)||q.pod||''),eq=eqG(q.eq);
+  return CHIST.filter(r=>(a&&r.pol===a||sinAc(r.pol_n||'')===za)&&(b&&r.pod===b||sinAc(r.pod_n||'')===zb)).map(r=>({...r,mismo:eqDeCH(r.equipo).includes(eq),dias:Math.round((Date.now()-D0(r.fecha))/864e5)})).sort((x,y)=>(y.mismo-x.mismo)||(x.dias-y.dias))}
+function cargarTarm(cat){const loc=lee(TML)||{},g=(IDX&&IDX.plat&&IDX.plat.catalogo&&IDX.plat.catalogo.g)||'';let c=false;
+  for(const id in loc){if(loc[id].t&&loc[id].t<=g&&(cat.tarifas||{})[id]){delete loc[id];c=true}}if(c)guarda(TML,loc);
+  TARM=Object.assign({},cat.tarifas||{});for(const id in loc)TARM[id]=loc[id].r;for(const id in TARM)if(TARM[id].borrada)delete TARM[id]}
+async function guardarTarifa(r){r.id=r.id||'TM-'+Date.now().toString(36).toUpperCase();r.u=U.nombre;r.t=iso();TARM[r.id]=r;const loc=lee(TML)||{};loc[r.id]={r,t:''};guarda(TML,loc);
+  try{const x=await api('guardar',TOK,'tarifas',[{id:r.id,data:r}],[]);const l=lee(TML)||{};if(l[r.id])l[r.id].t=x.ahora;guarda(TML,l)}catch(e){toast('La tarifa quedó en este equipo; se sube cuando haya conexión.')}
+  return r}
+function tarifasManual(q){const a=ptoCod(q.pol),b=ptoCod(q.pod),za=sinAc(nzona(q.pol)||q.pol||''),zb=sinAc(npod(q.pod)||q.pod||''),hoy=hoyPa();
+  return Object.values(TARM).filter(r=>(r.polC&&a?r.polC===a:sinAc(r.pol||'')===za)&&(r.podC&&b?r.podC===b:sinAc(r.pod||'')===zb)&&(!r.eq||!q.eq||eqG(r.eq)===eqG(q.eq)))
+    .map(r=>({ag:r.ag||'—',nav:r.nav||'',flete:+r.flete||0,ps:0,rc:+r.rc||0,tot:(+r.flete||0)+(+r.rc||0),tt:+r.tt||null,ttTxt:'',libres:r.libres||'',vig:r.vig?D0(r.vig):null,correo:r.t?tD(r.t):null,pol:q.pol,porque:[],manual:true,tm:r.id,u:r.u,nota:r.nota||'',vencida:!!(r.vig&&r.vig<hoy)}))
+    .sort((x,y)=>(x.vencida-y.vencida)||(x.tot-y.tot))}
 function evento(q,a,m){q.ev=q.ev||[];q.ev.push({a,t:iso(),u:U.nombre,...(m?{m}:{})})}
 
 /* ---------- entrada y carga ---------- */
@@ -710,7 +779,7 @@ setInterval(async()=>{if(!IDX||document.hidden||!LLAVES)return;try{const ix=awai
 async function pedirCorreo(){return new Promise(ok=>{modal('Tu correo de Outlook',`<p>Los correos armados te llegan a tu buzón de Outlook para que los reenvíes. Escríbelo una sola vez.</p><label class="fl" style="margin-top:10px">Correo de Outlook<input id="mcIn" type="email" value="${esc(U.correo||'')}" placeholder="nombre@empresa.com"></label><p class="note w" id="mcErr" hidden></p>`,
   [['Guardar',async()=>{const v=$('mcIn').value.trim();try{const c=await api('miCorreo',TOK,v);U.correo=c;if(LL){LL.usuario.correo=c;guarda('ta_llave',LL)}cerrarModal();toast('Listo: los correos te llegan a '+c+'.');umPinta();ok(true)}catch(e){$('mcErr').hidden=false;$('mcErr').textContent=e.message}}]]);
   $('mcIn').focus()})}
-$('miMail').onclick=pedirCorreo;
+$('miMail').onclick=misDatos;
 async function enviarOutlook(o,boton){if(!U.correo&&!await pedirCorreo())return false;
   const b=boton,t=b&&b.textContent;if(b){b.disabled=true;b.textContent='Enviando…'}
   try{const r=await api('enviarCorreo',TOK,o);toast('Enviado a tu Outlook ('+r.para+') con '+r.adjuntos+' PDF. Reenvíalo desde tu buzón.');return true}
@@ -782,13 +851,13 @@ function rangoPer(p){const y=HOY.getFullYear(),m=HOY.getMonth(),fin=new Date(Dat
   if(p==='tri'){const a=new Date(y,Math.floor(m/3)*3,1),pa=new Date(y,Math.floor(m/3)*3-3,1);return {a,b:fin,pa,pb:new Date(+pa+span(a)),t:'este trimestre',c:'vs trim. anterior'}}
   if(p==='anio'){const a=new Date(y,0,1),pa=new Date(y-1,0,1);return {a,b:fin,pa,pb:new Date(+pa+span(a)),t:String(y),c:'vs '+(y-1)}}
   const a=new Date(y,m,1),pa=new Date(y,m-1,1);return {a,b:fin,pa,pb:new Date(Math.min(+new Date(y,m,1),+pa+span(a))),t:HOY.toLocaleDateString('es-PA',{month:'long'}),c:'vs '+pa.toLocaleDateString('es-PA',{month:'short'}).replace('.','')}}
-function kpisInicio(){const p=S.iper||'mes',r=rangoPer(p),quien=esGer()?S.icom:comDe(U.nombre),src=filas().filter(x=>!quien||x.com===quien),en=(a,b)=>src.filter(x=>x.fecha&&x.fecha>=a&&x.fecha<b);
+function kpisInicio(){const p='mes',r=rangoPer(p),quien=esGer()?S.icom:comDe(U.nombre),src=filas().filter(x=>!quien||x.com===quien),en=(a,b)=>src.filter(x=>x.fecha&&x.fecha>=a&&x.fecha<b);
   const A=met(en(r.a,r.b)),B=met(en(r.pa,r.pb));
   const dl=(a,b,f,inv)=>{if(a==null||b==null)return '';const d=a-b;if(Math.abs(d)<1e-9)return '<i>igual</i>';const bien=inv?d<0:d>0;return `<i class="${bien?'up':'dn'}">${d>0?'▲':'▼'} ${f(Math.abs(d))}</i>`};
   const n0=x=>String(Math.round(x)),k=[['Cotizaciones',A.n,n0(A.n),dl(A.n,B.n,n0)],['Enviadas al cliente',A.env,n0(A.env),dl(A.env,B.env,n0)],['Aprobadas',A.apr,n0(A.apr),dl(A.apr,B.apr,n0)],
     ['Tasa de aprobación',A.conv,A.conv==null?'—':pc(A.conv*100),dl(A.conv==null?null:A.conv*100,B.conv==null?null:B.conv*100,x=>Math.round(x)+' pts')],['Respuesta al cliente',A.resp,hrs(A.resp),dl(A.resp,B.resp,hrs,1)],['Ganancia aprobada',A.g,usd(A.g),dl(A.g,B.g,usd)]];
-  $('iMes').innerHTML=`<div class="k t"><div class="seg" id="iPer">${[['mes','Este mes'],['ant','Mes anterior'],['tri','Trimestre'],['anio','Año']].map(([v,l])=>`<button data-p="${v}" class="${p===v?'on':''}">${l}</button>`).join('')}</div><span class="sm mut">${esc(quien?(esGer()?comCorto(quien):'Tus números'):'Todo el equipo')} · ${esc(r.t)} · ${esc(r.c)}</span></div>`+k.map(([t,,v,d])=>`<div class="k"><small>${t}</small><b>${v}</b>${d}</div>`).join('');
-  $('iPer').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.iper=b.dataset.p;kpisInicio()})}
+  $('iMes').innerHTML=`<div class="k t"><b class="kt">${esc(quien?(esGer()?comCorto(quien):'Tus números'):'Todo el equipo')}, ${esc(r.t)}</b><span class="sm mut">del 1 a hoy, comparado con el mismo tramo de ${esc(r.c.replace('vs ',''))}. Otros periodos en Negocio.</span></div>`+k.map(([t,,v,d])=>`<div class="k"><small>${t}</small><b>${v}</b>${d}</div>`).join('');
+}
 let QC={cli:null,pol:'',pod:'Manzanillo (MIT)',eq:'40HQ',cant:1};
 function cotizarRapido(){const zs=D?zonas():[];if(!QC.pol)QC.pol=zs[0]||'';
   $('qc').innerHTML=`<div class="f2"><label class="full">Cliente<span class="ac" id="qcCli"></span></label>
@@ -883,9 +952,7 @@ function leerSolicitud(p){const g=i=>$(p+i)?$(p+i).value.trim():'';const cid=$(p
 function nuevaSolicitud(base){
   modal('Nueva solicitud',`<p class="sm mut" style="margin:0 0 8px">Elige el cliente de la base: contacto, correo, incoterm, mercancía y su ruta más frecuente se llenan solos. El número AF lo pone el sistema.</p>${formSolicitud(base||{},'n')}<p class="note w" id="nErr" hidden></p>`,
    [['Crear solicitud',async e=>{const d=leerSolicitud('n');if(!d.cliId){$('nErr').hidden=false;$('nErr').textContent='Elige el cliente de la base (o créalo escribiendo su nombre).';return}
-     const b=e.currentTarget;b.disabled=true;b.textContent='Creando…';
-     try{const q=await api('nuevaCot',TOK,d);const rec=lee(REC)||{};rec[q.id]={q,t:q.guardada,pend:false};guarda(REC,rec);Q.unshift(q);FILAS=null;cerrarModal();abrir(q.id);toast(`Solicitud ${q.id} creada.`)}
-     catch(er){b.disabled=false;b.textContent='Crear solicitud';if(esSesion(er))return entrada('Tu sesión venció. Entra otra vez.');$('nErr').hidden=false;$('nErr').textContent='No se pudo crear: '+er.message}}]]);
+     const q=crearLocal(d);cerrarModal();abrir(q.id);toast('Solicitud creada. El número AF llega en unos segundos.')}]]);
   bindSolicitud(base||{},'n');setTimeout(()=>$('ncliA').querySelector('input').focus(),30)}
 $('nueva').onclick=()=>nuevaSolicitud();$('nueva2').onclick=()=>nuevaSolicitud();
 
@@ -901,11 +968,13 @@ function mesa(){
   if(!q){$('qhead').innerHTML='<span class="big">Sin cotizaciones</span>';$('steps').innerHTML='';$('hist').innerHTML='';
     $('paso').innerHTML=`<p class="note">Todavía no hay cotizaciones ${esGer()?'en la plataforma':'tuyas'}. Crea la primera con “Nueva solicitud”.</p>`;return}
   const r=filaQ(q);
-  $('qhead').innerHTML=`<span class="big">${q.po?'PO '+esc(q.po):'<span style="color:var(--warn)">Sin PO</span>'}</span><span class="mono mut sm">${esc(q.id)}</span><span><b>${esc(cliNom(q.cliId,q.cli)||'(sin cliente)')}</b> · ${rutaH(r)} · ${q.cant||1} × ${esc(neq(q.eq))}</span>${tagEst(q.est)}<span class="sm mut">Comercial: ${esc(q.com)}</span>`;
+  $('qhead').innerHTML=`<span class="big">${q.po?'PO '+esc(q.po):'<span style="color:var(--warn)">Sin PO</span>'}</span><span class="mono mut sm">${esc(q.id)}</span><span><b>${esc(cliNom(q.cliId,q.cli)||'(sin cliente)')}</b> · ${rutaH(r)} · ${q.cant||1} × ${esc(neq(q.eq))}</span>${tagEst(q.est)}<span class="sm mut">Comercial: ${esc(q.com)}</span>${q.tmp?'<span class="chip warn">numerando…</span>':''}${esGer()||comDe(q.com)===comDe(U.nombre)?'<button class="btn s ghost" id="qDel" style="margin-left:auto" title="Eliminar esta cotización">Eliminar</button>':''}`;
+  if($('qDel'))$('qDel').onclick=()=>eliminarCot(q);
   $('steps').innerHTML=PASOS.map((p,i)=>`<button data-i="${i}" class="${i===S.paso?'cur':hecho(i,q)?'done':''}"><b>${hecho(i,q)?'✓':i+1}</b>${p}</button>`).join('');
   $('steps').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.paso=+b.dataset.i;mesa()});
   $('hist').innerHTML=(q.ev||[]).slice().reverse().map(e=>`<li><b>${esc(e.a)}</b><br><span class="sm">${fmtH(tD(e.t))} · ${esc(String(e.u).split(' ')[0])}</span>${e.m?'<br><span class="sm">'+esc(e.m)+'</span>':''}</li>`).join('');
   $('paso').innerHTML=[p1,p2,p3,p4,p5,p6,p7][S.paso](q);
+  {const sg=$('sig');if(sg){const row=sg.closest('.row'),bar=document.createElement('div');bar.className='sigbar';bar.innerHTML=`<span class="sm">Siguiente paso${sg.disabled?' <span class="mut">(primero completa este paso)</span>':''}</span>`;bar.appendChild(sg);if(row&&!row.querySelector('button,a,input'))row.remove();$('paso').prepend(bar)}}
   const nx=$('sig');if(nx)nx.onclick=()=>{if(nx.dataset.go){S.paso=+nx.dataset.go;mesa();scrollTo(0,0)}else avanzar(q,nx.dataset.a)};
   bindPaso(q);
 }
@@ -951,8 +1020,10 @@ function pintaPC(PC){if(!PC.length)return;const box=$('tareasHoy'),idx={};PC.for
   box.querySelectorAll('button[data-h]').forEach(b=>b.onclick=()=>{const r=filas().find(x=>x.src==='excel'&&x.id===b.dataset.h);if(r)verFila(r)});
   atarRes(box,id=>idx[id])}
 /* ── Menú del usuario (esquina superior derecha) ── */
-function umPinta(){if(!U)return;$('umH').innerHTML=`<b>${esc(U.nombre)}</b><span>${esGer()?'Gerente':'Comercial'}${U.comercial?' · '+esc(comCorto(U.comercial)):''}</span>`;
-  $('miMail').innerHTML=U.correo?`Correo para los PDF<span class="sub">${esc(U.correo)} · cambiar</span>`:`<b class="falta">Agrega tu correo</b><span class="sub">Ahí te llegan las cotizaciones y routings en PDF</span>`;
+function umPinta(){if(!U)return;$('umH').innerHTML=`<b>${esc(U.nombre)}</b><span>${esGer()?'Gerente: ve las cotizaciones de todo el equipo y administra usuarios y clientes':'Comercial: ve sus propias cotizaciones'}</span>`;
+  $('miMail').innerHTML=U.correo?`Mis datos<span class="sub">Nombre y apellido, correo (${esc(U.correo)})</span>`:`<b class="falta">Mis datos: agrega tu correo</b><span class="sub">Nombre y apellido, y el correo donde te llegan los PDF</span>`;
+  $('miTema').innerHTML=(document.documentElement.classList.contains('oscuro')?'Modo claro':'Modo oscuro')+'<span class="sub">Cambia los colores de la pantalla</span>';
+  $('miTour').innerHTML='Tour guiado<span class="sub">Un recorrido corto por cada sección</span>';
   $('umPt').classList.toggle('sinmail',!U.correo)}
 $('umBtn').onclick=e=>{e.stopPropagation();const m=$('umMenu'),abre=m.hidden;if(abre){umPinta();frescura()}m.hidden=!abre;$('umBtn').setAttribute('aria-expanded',abre?'true':'false')};
 document.addEventListener('click',e=>{if(!$('umMenu').hidden&&!e.target.closest('.who')){$('umMenu').hidden=true;$('umBtn').setAttribute('aria-expanded','false')}});
@@ -985,23 +1056,74 @@ async function claveTemp(u){const ok=await new Promise(r=>modal('Clave temporal'
     modal('Clave temporal de '+u.nombre,`<p>Dásela a ${esc(u.nombre)} por un medio privado. Solo se muestra esta vez.</p><p style="font:600 20px ui-monospace,Consolas,monospace;letter-spacing:1px;margin:12px 0;padding:10px;background:#f5f7fb;border-radius:8px;text-align:center">${esc(t)}</p><p class="sm mut">Pídele que entre con ella y la cambie en su menú, en "Cambiar mi clave".</p>`,[['Listo',()=>cerrarModal()]])}
   catch(x){toast(x.message)}}
 
+/* ---------- Mis datos: cada usuario cambia su nombre y apellido y su correo ---------- */
+function misDatos(){$('umMenu').hidden=true;
+  modal('Mis datos',`<p class="sm mut" style="margin:0 0 8px">Tu nombre sale en el menú, en el historial de cada cotización y en los correos. El correo es donde te llegan los PDF y el código si olvidas tu clave.</p>
+   <div class="fgrid2"><label class="fl">Nombre y apellido<input id="mdNom" value="${esc(U.nombre||'')}" maxlength="60" placeholder="Nombre Apellido"></label>
+   <label class="fl">Correo<input id="mdMail" type="email" value="${esc(U.correo||'')}" maxlength="80" placeholder="nombre@alonso-panama.com"></label></div>
+   ${U.comercial?`<p class="sm mut" style="margin-top:8px">Nombre comercial: <b>${esc(U.comercial)}</b>. Con él se enlazan tus cotizaciones; si hay que cambiarlo, pídeselo a tu gerente.</p>`:''}<p class="note w" id="mdErr" hidden></p>`,
+   [['Guardar',async()=>{const d={nombre:$('mdNom').value.trim().replace(/\s+/g,' '),correo:$('mdMail').value.trim()},err=m=>{$('mdErr').hidden=false;$('mdErr').textContent=m};
+     if(d.nombre.length<3||!/\s/.test(d.nombre))return err('Escribe tu nombre y tu apellido.');
+     if(d.correo&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.correo))return err('El correo no es válido.');
+     try{const r=await api('misDatos',TOK,d);U.nombre=r.nombre;U.correo=r.correo;if(LL){LL.usuario.nombre=r.nombre;LL.usuario.correo=r.correo;guarda('ta_llave',LL)}
+       $('quien').textContent=r.nombre.split(' ')[0];umPinta();cerrarModal();toast('Listo: tus datos quedaron guardados.')}catch(e){if(esSesion(e))return entrada('Tu sesión venció. Entra otra vez.');err(e.message)}}]]);
+  $('mdNom').focus()}
+
+/* ---------- Modo claro / oscuro (se recuerda en este equipo) ---------- */
+function tema(oscuro){document.documentElement.classList.toggle('oscuro',!!oscuro);localStorage.setItem('af_tema',oscuro?'oscuro':'claro');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=oscuro?'#10131c':'#ffffff'}
+tema(localStorage.getItem('af_tema')==='oscuro');
+$('miTema').onclick=()=>{tema(!document.documentElement.classList.contains('oscuro'));umPinta()};
+
+/* ---------- Tour guiado: solo cuando el usuario lo pide ---------- */
+const TOUR=[
+ ['#nav','Secciones','Arriba están las secciones. Empieza siempre en Inicio: ahí ves lo que tienes pendiente hoy.','inicio'],
+ ['#iMes','Tus números del mes','Cotizaciones, enviadas, aprobadas y ganancia del 1 a hoy, contra el mismo tramo del mes anterior.','inicio'],
+ ['.block.pasos','Tus cotizaciones abiertas','Los 7 pasos del flujo. Toca un paso para ver sus cotizaciones y una fila para abrirla.','inicio'],
+ ['#nueva2,#nueva','Nueva solicitud','Elige el cliente de la base y la ruta. Se crea al instante; el número AF llega en unos segundos.','inicio'],
+ ['#steps','La mesa de cotización','Cada cotización avanza por pasos: Solicitud, Costeo, Precio, Envío, Confirmación, Routing y Operaciones.','mesa'],
+ ['#qDel','Eliminar','Si una cotización sobra (duplicada o de prueba), elimínala aquí. El número no se vuelve a usar.','mesa'],
+ ['#nav a[data-v="base"]','Base de cotizaciones','Todas las cotizaciones, las de la plataforma y las del Excel, con filtros por cliente, puerto y estado.','mesa'],
+ ['#umBtn','Tu menú','Aquí cambias tu nombre, tu correo y tu clave, el modo oscuro, y vuelves a ver este tour.','inicio']];
+let TI=0;
+function tourPaso(){const t=TOUR[TI];if(!t)return tourFin();if(t[3]&&location.hash.slice(1)!==t[3]){location.hash=t[3];setTimeout(tourPaso,350);return}
+  const el=t[0].split(',').map(s=>document.querySelector(s)).find(e=>e&&e.offsetParent!==null);if(!el){TI++;return tourPaso()}
+  el.scrollIntoView({block:'center',behavior:'instant'});const r=el.getBoundingClientRect();
+  let o=$('tourO');if(!o){o=document.createElement('div');o.id='tourO';o.innerHTML='<div class="tHole"></div><div class="tBox" role="dialog" aria-live="polite"><b class="tT"></b><p class="tX"></p><div class="row sp"><span class="tN sm mut"></span><span><button class="btn s" data-t="fin">Salir</button> <button class="btn s" data-t="ant">Anterior</button> <button class="btn p s" data-t="sig">Siguiente</button></span></div></div>';document.body.appendChild(o);
+    o.addEventListener('click',e=>{const k=e.target.dataset.t;if(k==='fin')tourFin();if(k==='ant'){TI=Math.max(0,TI-1);tourPaso()}if(k==='sig'){TI++;tourPaso()}})}
+  const h=o.querySelector('.tHole'),b=o.querySelector('.tBox');Object.assign(h.style,{left:r.left-6+'px',top:r.top-6+'px',width:r.width+12+'px',height:r.height+12+'px'});
+  o.querySelector('.tT').textContent=t[1];o.querySelector('.tX').textContent=t[2];o.querySelector('.tN').textContent=(TI+1)+' de '+TOUR.length;
+  o.querySelector('[data-t=sig]').textContent=TI===TOUR.length-1?'Terminar':'Siguiente';
+  const bw=Math.min(340,innerWidth-24),abajo=r.bottom+180<innerHeight;b.style.width=bw+'px';b.style.left=Math.max(12,Math.min(r.left,innerWidth-bw-12))+'px';b.style.top=(abajo?r.bottom+14:Math.max(12,r.top-14-b.offsetHeight))+'px'}
+function tourFin(){const o=$('tourO');if(o)o.remove();TI=0}
+$('miTour').onclick=()=>{$('umMenu').hidden=true;TI=0;tourPaso()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('tourO'))tourFin()});
+
 const esFCL=q=>EQS.includes(q.eq)&&PANAMA.includes(q.pod);
 const vigTxt=t=>{if(!t.vig)return '<span class="chip warn">sin vencimiento</span>';const dv=dd(t.vig);return `<span class="chip ${dv<0?'bad':dv<=2?'warn':'ok'}">${dv<0?'venció '+fmt(t.vig):dv===0?'vence hoy':dv===1?'vence mañana':'hasta '+fmt(t.vig)}</span>`};
 const tarDe=t=>({ag:t.ag,nav:t.nav,flete:t.flete,ps:t.ps,rc:t.rc,tot:t.tot,tt:t.tt,ttTxt:t.ttTxt,libres:t.libres,vig:t.vig?t.vig.toLocaleDateString('en-CA'):'',correo:t.correo?t.correo.toLocaleDateString('en-CA'):'',pol:t.pol});
 function historialCliente(q){const cid=q.cliId||cliIdDe(q.cli);if(!cid)return [];const a=ptoCod(q.pol),b=ptoCod(q.pod);
   return filas().filter(r=>r.cliId===cid&&r.id!==q.id).map(r=>({f:r.fecha,id:r.id,ruta:(r.polC?ptoN(r.polC):r.polT||'?')+' → '+(r.podC?ptoN(r.podC):r.podT||'?'),eq:r.eq,v:r.venta,tot:r.tot,r:r.est,misma:r.polC===a&&r.podC===b})).sort((x,y)=>(y.misma-x.misma)||(y.f-x.f)).slice(0,6)}
 function avisosGRI(){const vis={};return (ENT&&ENT.f||[]).filter(f=>{if(!/\bGRI\b|GENERAL RATE|PSS|PEAK SEASON|INCREASE/i.test(f[2])||D0(f[0])<dia(-21))return false;const k=f[1]+'|'+sinAc(f[2]);if(vis[k])return false;return vis[k]=1}).slice(0,2)}
+function tarifasCosteo(q){const f=S.f2||'precio',ts=(esFCL(q)?tarifas(q.pol,q.pod,q.eq):[]).concat(tarifasManual(q).filter(t=>!t.vencida));
+  return ts.sort((a,b)=>f==='transito'?(a.tt||999)-(b.tt||999):f==='vigencia'?((b.vig||0)-(a.vig||0)):a.tot-b.tot)}
+const filaTar=(t,i,ch,barata)=>{const vs=t.prom?Math.round((t.tot/t.prom-1)*100):null;return `<tr class="pick ${ch===(t.tm||t.ag+'|'+t.nav)?'sel':''}" data-i="${i}"><td><b>${esc(t.ag)}</b> ${t===barata?'<span class="chip ok">más barata</span>':''}${t.manual?` <span class="chip az" title="Escrita a mano por ${esc(t.u||'')}">catálogo</span>`:''}${t.porque&&t.porque.length?`<br><span class="sm" style="color:var(--tAmbar)">${esc(t.porque.join('. '))}</span>`:''}${t.nota?`<br><span class="sm mut">${esc(t.nota)}</span>`:''}</td><td>${esc(t.nav)}${t.pol===GEN?'<br><span class="sm mut">puertos base</span>':''}</td><td class="n">${t.tt?t.tt+' d':esc(t.ttTxt)||'—'}</td><td class="n">${esc(t.libres)||'—'}</td><td class="n">${usd(t.flete)}</td><td class="n">${usd(t.ps+t.rc)}</td><td class="n"><b>${usd(t.tot)}</b></td><td class="n">${vs==null?'—':`<span class="chip ${vs<=0?'ok':'warn'}">${vs>0?'+':''}${vs}%</span>`}</td><td>${vigTxt(t)}</td><td class="sm">${t.manual?'guardó '+esc((t.u||'').split(' ')[0])+' '+fmt(t.correo):fmt(t.correo)}</td></tr>`};
+function tablaCH(q){const cs=costosRuta(q);if(!cs.length)return '';
+  const ed=d=>d<=60?['ok','reciente']:d<=180?['warn','confirmar']:['bad','viejo'];
+  return `<div class="ch"><b>Último costo conocido de esta ruta</b> <span class="sm mut">de los Routing Orders del cliente. Es lo que costó la última vez, no una tarifa vigente: confírmalo con el agente.</span><div class="scroll" style="margin-top:6px"><table><thead><tr><th>Fecha</th><th>Equipo</th><th>Incoterm</th><th>Agente</th><th>Naviera</th><th class="n">Flete</th><th class="n">Destino y otros</th><th class="n">Costo total</th><th class="n">Rango 12 meses</th><th></th></tr></thead><tbody>${cs.map((r,i)=>{const [c,t]=ed(r.dias);return `<tr class="${r.mismo?'':'mut'}"><td>${fmt(D0(r.fecha))} <span class="chip ${c}">${t} · ${r.dias} d</span></td><td>${esc(r.equipo)}${r.mismo?'':' <span class="sm mut">(otro equipo)</span>'}</td><td>${esc(r.incoterm||'')}</td><td>${esc(r.agente||'—')}</td><td>${esc(r.naviera||'—')}</td><td class="n">${usd(r.flete||0)}</td><td class="n">${usd((r.destino||0)+(r.origen||0)+(r.otros||0)+(r.recargo||0)+(r.profit||0))}</td><td class="n"><b>${usd(r.costo)}</b></td><td class="n sm">${r.casos12>1?usd(r.min12)+' – '+usd(r.max12)+' <span class="mut">('+r.casos12+')</span>':'—'}</td><td><button class="btn s" data-ch="${i}">Usar como base</button></td></tr>`}).join('')}</tbody></table></div></div>`}
+function tablaCat(q){const ts=tarifasCosteo(q);if(!ts.length)return '';const ch=q.tar&&q.tar.tm;
+  return `<b style="display:block;margin-top:12px">Tarifas guardadas para esta ruta</b><div class="scroll" style="margin-top:6px"><table class="stack"><thead><tr><th>Agente</th><th>Naviera</th><th class="n">Tránsito</th><th class="n">Días libres</th><th class="n">Flete</th><th class="n">PS + recargos</th><th class="n">Costo total</th><th class="n">vs 8 semanas</th><th>Vigencia</th><th>Guardada</th></tr></thead><tbody>${ts.map((t,i)=>filaTar(t,i,ch,null)).join('')}</tbody></table></div>`}
 function p2(q){
   const ed=['Costeo','Solicitud'].includes(q.est)||q.est==='Precio';
-  const manual=`<details style="margin-top:14px" ${!esFCL(q)?'open':''}><summary><b>Escribir una tarifa a mano</b> <span class="sm mut">(por teléfono, LCL, aéreo o una ruta que no está en los correos)</span></summary><div class="f" style="margin-top:10px">${fld('Agente',q.tar&&q.tar.manual?q.tar.ag:'','','text','mAg')}${fld('Naviera / aerolínea',q.tar&&q.tar.manual?q.tar.nav:'','','text','mNav')}${fld('Flete por unidad (USD)',q.tar&&q.tar.manual?q.tar.flete:'','','number','mFl')}${fld('Profit share y recargos (USD)',q.tar&&q.tar.manual?q.tar.ps+q.tar.rc:'','','number','mPs')}${fld('Tránsito (días)',q.tar&&q.tar.manual?q.tar.tt:'','','number','mTt')}${fld('Vigente hasta',q.tar&&q.tar.manual?q.tar.vig:'','','date','mVg')}</div><div class="row" style="margin-top:10px"><button class="btn" id="mUsa" ${ed?'':'disabled'}>Usar esta tarifa</button></div></details>`;
+  const tm=tarifasManual(q),hayAg=esFCL(q)&&tarifas(q.pol,q.pod,q.eq).length,mt=q.tar&&q.tar.manual?q.tar:{};
+  const manual=`<details class="manual" id="mDet" ${!hayAg&&!tm.some(t=>!t.vencida)?'open':''}><summary><b>Escribir una tarifa a mano</b> <span class="sm mut">(por teléfono, Europa, Sudamérica, LCL, aéreo o cualquier ruta que no llega por correo)</span></summary><div class="f" style="margin-top:10px">${fld('Agente',mt.ag||'','','text','mAg')}${fld('Naviera / aerolínea',mt.nav||'','','text','mNav')}${fld('Flete por unidad (USD)',mt.flete||'','','number','mFl')}${fld('Profit share y recargos (USD)',mt.flete?mt.ps+mt.rc:'','','number','mPs')}${fld('Tránsito (días)',mt.tt||'','','number','mTt')}${fld('Días libres',mt.libres||'','','text','mLib')}${fld('Vigente hasta',mt.vig||'','','date','mVg')}${fld('Nota (opcional)','','','text','mNota')}</div><label class="chk" style="margin-top:8px"><input type="checkbox" id="mCat" checked> Guardarla en el catálogo de tarifas: la próxima cotización ${esc(nzona(q.pol))} → ${esc(npod(q.pod))} la verá en la lista</label><div class="row" style="margin-top:10px"><button class="btn p" id="mUsa" ${ed?'':'disabled'}>Usar esta tarifa</button></div></details>`;
   const elegida=q.tar?`<p style="margin-top:12px"><span class="chip ok">Elegida: ${esc(q.tar.ag)}${q.tar.manual?' (a mano)':''} · ${usd(q.tar.tot)} por ${/LCL|Aéreo/.test(q.eq)?'unidad':'contenedor'}</span></p>`:'';
   const sigB=siguiente(q,'Costeo','Usar esta tarifa y poner precio','Precio').replace('id="sig"','id="sig"'+(q.tar?'':' disabled'));
-  if(!esFCL(q))return `<h3>2. Costeo</h3><p class="note" style="margin-top:10px">Las tarifas que llegan por correo son FCL de 20', 40' HC y 40' NOR hacia puertos de Panamá. Para ${esc(neq(q.eq))} hacia ${esc(npod(q.pod))} escribe el costo del agente a mano${/Aéreo/.test(q.eq)?' (las tarifas aéreas están en la <a href="tarifas.html">página de tarifas</a>)':''}.</p>${manual}${elegida}${sigB}`;
-  const ts=tarifas(q.pol,q.pod,q.eq),todas=tarifas(q.pol,q.pod,q.eq,true);const ch=q.tar&&!q.tar.manual&&q.tar.ag+'|'+q.tar.nav;
+  if(!esFCL(q))return `<h3>2. Costeo</h3><p class="note" style="margin-top:10px">Las tarifas que llegan por correo son FCL de 20', 40' HC y 40' NOR hacia puertos de Panamá. Para ${esc(neq(q.eq))} hacia ${esc(npod(q.pod))} escribe el costo del agente a mano${/Aéreo/.test(q.eq)?' (las tarifas aéreas están en la <a href="tarifas.html">página de tarifas</a>)':''}.</p>${tablaCat(q)}${tablaCH(q)}${manual}${elegida}${sigB}`;
+  const ts=tarifasCosteo(q),todas=tarifas(q.pol,q.pod,q.eq,true).concat(tm);const ch=q.tar&&(q.tar.tm||(!q.tar.manual&&q.tar.ag+'|'+q.tar.nav));
   const barata=ts[0],prom=ts.length?ts.reduce((s,t)=>s+t.tot,0)/ts.length:0,venc=ts.filter(t=>t.vig&&dd(t.vig)<=2).length,rapida=ts.filter(t=>t.tt).sort((a,b)=>a.tt-b.tt)[0];
   const ult=historialCliente(q),gri=avisosGRI();
-  const fil=S.f2||'precio';const orden=ts.slice().sort((a,b)=>fil==='transito'?(a.tt||999)-(b.tt||999):fil==='vigencia'?((b.vig||0)-(a.vig||0)):a.tot-b.tot);
-  return `<h3>2. Costeo: ${esc(nzona(q.pol))} → ${esc(npod(q.pod))}, ${q.cant}×${esc(neq(q.eq))}</h3><p class="sm mut">Tarifas vigentes leídas de los correos de los agentes (la más reciente de cada agente y naviera). Las de “Puertos base de China” aplican a cualquier puerto principal.</p>
+  const fil=S.f2||'precio',orden=ts;
+  return `<h3>2. Costeo: ${esc(nzona(q.pol))} → ${esc(npod(q.pod))}, ${q.cant}×${esc(neq(q.eq))}</h3><p class="sm mut">Tarifas vigentes de los correos de los agentes y del catálogo escrito a mano. Las de “Puertos base de China” aplican a cualquier puerto principal.</p>
  <div class="tiles v" style="margin:14px 0 6px">
   <div class="tile lima"><b class="n">${barata?usd(barata.tot):'—'}</b><span>más barata por contenedor</span><small>${barata?esc(barata.ag)+(ts.length>1&&prom?', '+Math.round((1-barata.tot/prom)*100)+'% bajo el promedio de hoy':''):'sin tarifa vigente'}</small></div>
   <div class="tile cian"><b class="n">${rapida?rapida.tt+' d':'—'}</b><span>tránsito más corto</span><small>${rapida?esc(rapida.ag)+' · '+esc(rapida.nav):'el agente no lo indicó'}</small></div>
@@ -1010,13 +1132,14 @@ function p2(q){
  </div>
  ${gri.map(f=>`<p class="note w" style="margin:10px 0">Aviso de ${esc(f[1])} del ${fmt(D0(f[0]))}: “${esc(f[2])}”. Revisa si afecta la fecha de salida.</p>`).join('')}
  <div class="row sp" style="margin-top:14px"><b>Elige una tarifa</b><div class="seg" id="ord"><button data-o="precio" class="${fil==='precio'?'on':''}">Por precio</button><button data-o="transito" class="${fil==='transito'?'on':''}">Por tránsito</button><button data-o="vigencia" class="${fil==='vigencia'?'on':''}">Por vigencia</button></div></div>
- <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Agente</th><th>Naviera</th><th class="n">Tránsito</th><th class="n">Días libres</th><th class="n">Flete</th><th class="n">PS + recargos</th><th class="n">Costo total</th><th class="n">vs 8 semanas</th><th>Vigencia</th><th>Correo</th></tr></thead><tbody>${orden.map((t,i)=>{const vs=t.prom?Math.round((t.tot/t.prom-1)*100):null;return `<tr class="pick ${ch===t.ag+'|'+t.nav?'sel':''}" data-i="${i}"><td><b>${esc(t.ag)}</b> ${t===barata?'<span class="chip ok">más barata</span>':''}${t.porque.length?`<br><span class="sm" style="color:var(--tAmbar)">${esc(t.porque.join('. '))}</span>`:''}</td><td>${esc(t.nav)}${t.pol===GEN?'<br><span class="sm mut">puertos base</span>':''}</td><td class="n">${t.tt?t.tt+' d':esc(t.ttTxt)||'—'}</td><td class="n">${esc(t.libres)||'—'}</td><td class="n">${usd(t.flete)}</td><td class="n">${usd(t.ps+t.rc)}</td><td class="n"><b>${usd(t.tot)}</b></td><td class="n">${vs==null?'—':`<span class="chip ${vs<=0?'ok':'warn'}">${vs>0?'+':''}${vs}%</span>`}</td><td>${vigTxt(t)}</td><td class="sm">${fmt(t.correo)}</td></tr>`}).join('')||'<tr><td colspan="10">No hay tarifa vigente para esta ruta. Pide una al agente o escríbela a mano abajo.</td></tr>'}</tbody></table></div>
+ <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>Agente</th><th>Naviera</th><th class="n">Tránsito</th><th class="n">Días libres</th><th class="n">Flete</th><th class="n">PS + recargos</th><th class="n">Costo total</th><th class="n">vs 8 semanas</th><th>Vigencia</th><th>Correo</th></tr></thead><tbody>${orden.map((t,i)=>filaTar(t,i,ch,barata)).join('')||`<tr><td colspan="10"><b>No hay tarifa de agentes para esta ruta.</b> Escríbela abajo: queda guardada en el catálogo para la próxima vez, o pídela a un agente.</td></tr>`}</tbody></table></div>
+ ${tablaCH(q)}${manual}${elegida}
  <div class="grid g2" style="margin-top:16px">
   <div><b>Cómo se ha movido el costo en esta ruta</b><div class="legend" id="p2leg" style="margin:6px 0"></div><svg id="p2serie" width="100%" height="200" role="img" aria-label="Costo de esta ruta por agente"></svg></div>
   <div><b>Lo último que le cotizamos a ${esc(q.cli||'este cliente')}</b>${ult.length?`<div class="scroll"><table style="margin-top:6px"><thead><tr><th>Fecha</th><th>Ruta</th><th class="n">Flete por cont.</th><th class="n">Total</th><th>Origen</th></tr></thead><tbody>${ult.map(u=>`<tr><td>${fmtL(u.f)}</td><td>${esc(u.ruta)} ${u.misma?'<span class="chip ok">misma ruta</span>':''}</td><td class="n">${u.v?usd(u.v):'—'}</td><td class="n">${u.tot?usd(u.tot):'—'}</td><td><span class="chip az">${esc(u.r)}</span></td></tr>`).join('')}</tbody></table></div>`:'<p class="sm mut">Sin cotizaciones anteriores de este cliente en la base.</p>'}
   <div class="row" style="margin-top:12px"><button class="btn" id="pedir">Pedir tarifa a un agente</button></div></div>
  </div>
- ${manual}${elegida}${sigB}`}
+ ${sigB}`}
 
 /* margen: casos con costo conocido (plataforma + Excel cruzado con la tarifa más baja de ese momento) */
 let CASOS=null;
@@ -1248,11 +1371,16 @@ function bindPaso(q){
   on('g1',()=>{Object.assign(q,leerSolicitud('f'));CASOS=null;guardarQ(q,true);mesa();toast('Cambios guardados.')});
   if(S.paso===0){const sv=editable(q)?()=>{Object.assign(q,leerSolicitud('f'));guardarQ(q)}:null;bindSolicitud(q,'f',sv);
     if(sv)document.querySelectorAll('#paso input:not([role=combobox]),#paso select').forEach(e=>e.addEventListener('change',sv))}
-  const ts=S.paso===1&&esFCL(q)?tarifas(q.pol,q.pod,q.eq).slice().sort((a,b)=>S.f2==='transito'?(a.tt||999)-(b.tt||999):S.f2==='vigencia'?((b.vig||0)-(a.vig||0)):a.tot-b.tot):[];
-  document.querySelectorAll('#paso tr.pick').forEach(r=>r.onclick=()=>{if(!editable(q))return toast('La cotización ya se envió: la tarifa queda fija.');const t=ts[+r.dataset.i];if(!t)return;q.tar=tarDe(t);q.margen=null;evento(q,'Tarifa elegida',t.ag+' · '+t.nav+' · '+usd(t.tot));guardarQ(q);mesa()});
+  const ts=S.paso===1?tarifasCosteo(q):[];
+  document.querySelectorAll('#paso tr.pick').forEach(r=>r.onclick=()=>{if(!editable(q))return toast('La cotización ya se envió: la tarifa queda fija.');const t=ts[+r.dataset.i];if(!t)return;q.tar=Object.assign(tarDe(t),t.manual?{manual:true,tm:t.tm}:{});q.margen=null;evento(q,'Tarifa elegida',t.ag+' · '+t.nav+' · '+usd(t.tot));guardarQ(q);mesa()});
   document.querySelectorAll('#ord button').forEach(b=>b.onclick=()=>{S.f2=b.dataset.o;mesa()});
   on('mUsa',()=>{const g=i=>$(i).value.trim(),fl=num(g('mFl')),ps=num(g('mPs'));if(!g('mAg')||!fl)return toast('Escribe al menos el agente y el flete.');
-    q.tar={ag:g('mAg'),nav:g('mNav')||'',flete:fl,ps,rc:0,tot:fl+ps,tt:+g('mTt')||null,ttTxt:'',libres:'',vig:g('mVg'),correo:'',pol:q.pol,manual:true};q.margen=null;evento(q,'Tarifa a mano',q.tar.ag+' · '+usd(q.tar.tot));guardarQ(q);mesa();toast('Tarifa guardada.')});
+    q.tar={ag:g('mAg'),nav:g('mNav')||'',flete:fl,ps,rc:0,tot:fl+ps,tt:+g('mTt')||null,ttTxt:'',libres:g('mLib'),vig:g('mVg'),correo:'',pol:q.pol,manual:true};q.margen=null;evento(q,'Tarifa a mano',q.tar.ag+' · '+usd(q.tar.tot));
+    const enCat=$('mCat')&&$('mCat').checked;if(enCat){const r={pol:nzona(q.pol)||q.pol,pod:npod(q.pod)||q.pod,polC:ptoCod(q.pol),podC:ptoCod(q.pod),eq:eqG(q.eq),ag:q.tar.ag,nav:q.tar.nav,flete:fl,rc:ps,tt:q.tar.tt,libres:q.tar.libres,vig:q.tar.vig,nota:g('mNota')};guardarTarifa(r);q.tar.tm=r.id}
+    guardarQ(q);mesa();toast(enCat?'Tarifa usada y guardada en el catálogo.':'Tarifa guardada en esta cotización.')});
+  document.querySelectorAll('#paso [data-ch]').forEach(b=>b.onclick=()=>{const r=costosRuta(q)[+b.dataset.ch];if(!r)return;const d=$('mDet');d.open=true;
+    $('mAg').value=r.agente||'';$('mNav').value=r.naviera||'';$('mFl').value=Math.round(r.costo*100)/100;$('mPs').value=0;$('mVg').value='';$('mNota').value=`Base: costo del ${r.fecha} (Routing Order), confirmado con el agente`;
+    d.scrollIntoView({block:'center'});$('mVg').focus();toast('Confirma el costo con el agente, ajusta el flete si cambió y pon hasta cuándo vale.')});
   if($('p2serie'))serieSvg($('p2serie'),$('p2leg'),seriesRuta(q.pol,q.pod,q.eq));
   on('pedir',()=>{const txt=`Buen día,\n\nFavor cotizar flete ${q.cant} × ${neq(q.eq)} de ${nzona(q.pol)} a ${npod(q.pod)}, ${q.inc||'FOB'}.\nMercancía: ${q.merc||'carga general'}.${q.peso?'\nPeso / volumen: '+q.peso:''}\n\nIndicar naviera, tránsito, días libres y vigencia.\n\nGracias,\n${U.nombre}\nAlonso Forwarding`;
     modal('Pedir tarifa a un agente',`<p class="sm mut">Copia este texto y mándalo al agente desde tu correo. Cuando responda, la lectura de correos lo trae sola o puedes escribir la tarifa a mano.</p><pre style="white-space:pre-wrap;background:#fafbfe;border-radius:12px;padding:12px;margin-top:10px">${esc(txt)}</pre>`,[['Copiar texto',()=>{navigator.clipboard?.writeText(txt).then(()=>toast('Texto copiado.'),()=>toast('No se pudo copiar.'))}]])});
