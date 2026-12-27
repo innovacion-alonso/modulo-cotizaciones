@@ -349,6 +349,12 @@ label.chk{display:flex;gap:8px;align-items:center;font-size:12.5px}
 #sig{background:#3d7a12;border-color:#3d7a12;color:#fff;font-weight:600}#sig:hover{background:#336810}#sig:disabled{background:#c9d3bf;border-color:#c9d3bf;color:#5b6650;cursor:not-allowed}
 html.oscuro header.top .marca img,html.oscuro header.top img{background:#fff;border-radius:6px;padding:2px 6px}
 .ch{margin-top:14px;padding:10px 12px;border:1px dashed #c9b37a;border-radius:10px;background:#fffbf0}.ch tr.mut td{color:var(--mut)}
+.mch{margin:4px 0 10px;padding:10px 12px;border:1px solid #cfe3b0;border-radius:10px;background:#f7fbf0}.mchl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 14px}.mch label.ya{opacity:.55}
+.mchl{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}.mchl label.chk{align-items:flex-start;line-height:1.35}.mchl label.chk b{font-weight:600}
+.p3 h3{margin-bottom:4px}table.it input.ci{padding:3px 5px;font-size:12.5px}.tq{margin-top:8px}.tq table.calc td{padding:5px 8px}
+.grid32.p3{grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr)}@media(max-width:900px){.grid32.p3{grid-template-columns:1fr}}
+.block.pasos .scroll table,#tbTrab{width:100%}.sigp{color:#3d7a12;font-weight:600;font-size:12px;white-space:nowrap}
+.mes .k.t{flex:0 0 auto;padding:6px 14px}.mes .k.t small{font-size:10.5px}.mes .k.t .kt{font-size:14px;color:var(--azul)}.mes .k.t .sm{font-size:11px}
 
 </style>
 </head>
@@ -363,10 +369,10 @@ html.oscuro header.top .marca img,html.oscuro header.top img{background:#fff;bor
  <nav class="tabs" id="nav" role="tablist" style="visibility:hidden">
   <a href="#inicio" data-v="inicio" role="tab">Inicio</a>
   <a href="#mesa" data-v="mesa" role="tab">Mesa de cotización</a>
-  <a href="#base" data-v="base" role="tab">Base de cotizaciones</a>
+  <a href="#base" data-v="base" role="tab">Historial de cotizaciones</a>
   <a href="#clientes" data-v="clientes" role="tab">Clientes</a>
-  <a href="#mercado" data-v="mercado" role="tab">Mercado de tarifas</a>
-  <a href="#negocio" data-v="negocio" role="tab">Negocio</a>
+  <a href="#mercado" data-v="mercado" role="tab">Tarifas</a>
+  <a href="#negocio" data-v="negocio" role="tab" id="navNeg">Mis resultados</a>
   <a href="#admin" data-v="admin" role="tab" id="tAdmin" hidden>Administración <span class="badge" id="bAdm"></span></a>
  </nav>
 <main>
@@ -656,7 +662,7 @@ function cargarPlat(){
   Q=(op.cotizaciones||[]).filter(q=>q&&q.v===2);
   OLDQ=(op.cotizaciones||[]).filter(q=>q&&q.v!==2&&(q.cliente||q.num)).map(q=>deExcel(q,'plat'));
   H=(hi.historico||[]).filter(h=>h&&(h.cliente||(h.items||[]).length)).map(h=>deExcel(h,'excel'));resLocal();
-  aplicarRecientes();quitarBorradas();cargarTarm(cat);CHIST=Object.values(cat.costosh||{});
+  aplicarRecientes();quitarBorradas();cargarTarm(cat);cargarMch(cat);MCH_FU=null;{const _ch=Object.values(cat.costosh||{});CHIST=_ch.filter(r=>r.tipo!=='ro');ROS=_ch.filter(r=>r.tipo==='ro');CASOS=null}
   Q.sort((a,b)=>String(b.creada||'').localeCompare(String(a.creada||'')));
 }
 /* ---------- una sola base: plataforma + Excel, con cliente y puertos normalizados ---------- */
@@ -712,7 +718,7 @@ async function eliminarCot(q){const ok=await new Promise(r=>modal('Eliminar coti
   Q=Q.filter(x=>x!==q);FILAS=null;if(S.sel===q.id)S.sel=null;render();toast(`${q.id} eliminada.`);
   if(q.tmp)return;try{await api('eliminarCot',TOK,q.id,mot)}catch(e){toast('No se pudo eliminar en el servidor: '+e.message);delete b[q.id];guarda(BOR,b);Q.unshift(q);FILAS=null;render()}}
 /* Tarifas escritas a mano: catálogo compartido para rutas que no llegan por correo (Europa, Sudamérica, etc.). */
-const TML='af_tarm_v1';let TARM={},CHIST=[];
+const TML='af_tarm_v1';let TARM={},CHIST=[],ROS=[];
 /* Último costo conocido por ruta, sacado de los Routing Orders (fuera de Asia). Es histórico: se confirma con el agente. */
 const eqDeCH=e=>/^20/.test(e)?['20GP']:/^40/.test(e)?['40HQ','40NOR']:/LCL/.test(e)?['LCL']:/AERE/i.test(e)?['Aéreo']:[];
 function costosRuta(q){const a=ptoCod(q.pol),b=ptoCod(q.pod),za=sinAc(nzona(q.pol)||q.pol||''),zb=sinAc(npod(q.pod)||q.pod||''),eq=eqG(q.eq);
@@ -822,7 +828,7 @@ function combo(host,ph,grupos,onSel,libre){host.innerHTML=`<input class="inp" ty
  inp.onblur=()=>setTimeout(()=>{p.classList.remove('on');if(libre){const t=inp.value.trim();if(t!==txt){val=t?'~'+t:null;txt=t;x.hidden=!t;onSel(val,t)}return}if(!val)inp.value='';else if(!inp.value){set(null,'',true)}else inp.value=txt},150);
  inp.onkeydown=e=>{const os=[...p.querySelectorAll('.o')];if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!p.classList.contains('on'))show();foc=Math.max(0,Math.min(os.length-1,foc+(e.key==='ArrowDown'?1:-1)));os.forEach((o,i)=>o.classList.toggle('f',i===foc));os[foc]?.scrollIntoView({block:'nearest'})}else if(e.key==='Enter'){if(os.length&&p.classList.contains('on')){e.preventDefault();elegir(os[foc>=0?foc:0])}}else if(e.key==='Escape'){p.classList.remove('on')}};
  x.onclick=()=>{set(null,'',true);inp.focus()};host.reset=()=>set(null,'');host.set=(v,t)=>set(v,t);host.val=()=>val;host.txt=()=>txt}
-const tagEst=e=>`<span class="tag ${({Solicitud:'',Costeo:'c',Precio:'c',Enviada:'az',Confirmada:'l',Routing:'l','En operaciones':'l',Cerrada:'',Perdida:'r',Histórico:'','Plataforma anterior':''})[e]??''}">${esc(e)}</span>`;
+const tagEst=e=>`<span class="tag ${({Solicitud:'',Costeo:'c',Precio:'c',Enviada:'az',Confirmada:'l',Routing:'l','En operaciones':'l',Cerrada:'',Operado:'l',Perdida:'r',Histórico:'','Plataforma anterior':''})[e]??''}">${esc(e)}</span>`;
 const rutaH=r=>`${esc(r.polC?ptoN(r.polC):r.polT||'?')}${ptoP(r.polC)?`<span class="pais">${ptoP(r.polC)}</span>`:''} → ${esc(r.podC?ptoN(r.podC):r.podT||'?')}`;
 const comCorto=c=>String(c||'').split(' ').map((w,i)=>i?w[0]+'.':w[0]+w.slice(1).toLowerCase()).slice(0,2).join(' ');
 function comboVer(){const coms=()=>{const c={};Q.forEach(q=>{const k=comDe(q.com);c[k]=(c[k]||0)+1});H.forEach(h=>{if(h.com)c[h.com]=(c[h.com]||0)+1});return [...new Set([...EQUIPO.map(e=>comDe(e.nombre)),...Object.keys(c)])].filter(Boolean).sort().map(n=>({v:n,t:n,n:c[n]||0}))};
@@ -856,7 +862,8 @@ function kpisInicio(){const p='mes',r=rangoPer(p),quien=esGer()?S.icom:comDe(U.n
   const dl=(a,b,f,inv)=>{if(a==null||b==null)return '';const d=a-b;if(Math.abs(d)<1e-9)return '<i>igual</i>';const bien=inv?d<0:d>0;return `<i class="${bien?'up':'dn'}">${d>0?'▲':'▼'} ${f(Math.abs(d))}</i>`};
   const n0=x=>String(Math.round(x)),k=[['Cotizaciones',A.n,n0(A.n),dl(A.n,B.n,n0)],['Enviadas al cliente',A.env,n0(A.env),dl(A.env,B.env,n0)],['Aprobadas',A.apr,n0(A.apr),dl(A.apr,B.apr,n0)],
     ['Tasa de aprobación',A.conv,A.conv==null?'—':pc(A.conv*100),dl(A.conv==null?null:A.conv*100,B.conv==null?null:B.conv*100,x=>Math.round(x)+' pts')],['Respuesta al cliente',A.resp,hrs(A.resp),dl(A.resp,B.resp,hrs,1)],['Ganancia aprobada',A.g,usd(A.g),dl(A.g,B.g,usd)]];
-  $('iMes').innerHTML=`<div class="k t"><b class="kt">${esc(quien?(esGer()?comCorto(quien):'Tus números'):'Todo el equipo')}, ${esc(r.t)}</b><span class="sm mut">del 1 a hoy, comparado con el mismo tramo de ${esc(r.c.replace('vs ',''))}. Otros periodos en Negocio.</span></div>`+k.map(([t,,v,d])=>`<div class="k"><small>${t}</small><b>${v}</b>${d}</div>`).join('');
+  if($('navNeg'))$('navNeg').textContent=esGer()?'Resultados':'Mis resultados';
+  $('iMes').innerHTML=`<div class="k t" title="Del 1 a hoy, comparado con el mismo tramo de ${esc(r.c.replace('vs ',''))}. Otros periodos en ${esGer()?'Resultados':'Mis resultados'}."><small>${esc(quien?(esGer()?comCorto(quien):'Tus números'):'Todo el equipo')}</small><b class="kt">${esc(r.t.charAt(0).toUpperCase()+r.t.slice(1))}</b><span class="sm mut">vs ${esc(r.c.replace('vs ',''))}</span></div>`+k.map(([t,,v,d])=>`<div class="k"><small>${t}</small><b>${v}</b>${d}</div>`).join('');
 }
 let QC={cli:null,pol:'',pod:'Manzanillo (MIT)',eq:'40HQ',cant:1};
 function cotizarRapido(){const zs=D?zonas():[];if(!QC.pol)QC.pol=zs[0]||'';
@@ -865,7 +872,7 @@ function cotizarRapido(){const zs=D?zonas():[];if(!QC.pol)QC.pol=zs[0]||'';
    <label>Destino<select class="inp" id="qcPod">${PANAMA.map(d=>`<option value="${esc(d)}" ${d===QC.pod?'selected':''}>${esc(npod(d))}</option>`).join('')}</select></label>
    <label>Equipo<select class="inp" id="qcEq">${EQS.map(e=>`<option value="${e}" ${e===QC.eq?'selected':''}>${esc(neq(e))}</option>`).join('')}</select></label>
    <label>Cantidad<input class="inp" id="qcCan" type="number" min="1" value="${QC.cant}"></label></div><div class="res" id="qcRes"></div>
-   <div class="row" style="margin-top:8px"><button class="btn p" id="qcCrear">Crear solicitud con estos datos</button><button class="btn" id="qcMer">Ver en el mercado</button></div>`;
+   <div class="row" style="margin-top:8px"><button class="btn p" id="qcCrear">Crear solicitud con estos datos</button><button class="btn" id="qcMer">Ver en Tarifas</button></div>`;
   combo($('qcCli'),'Buscar cliente',t=>gruposCli(t).filter(g=>!/Crear/.test(g.g)),v=>{QC.cli=v&&v[0]!=='~'?v:null;pintaQC()});if(QC.cli&&CLI[QC.cli])$('qcCli').set(QC.cli,CLI[QC.cli].n);
   [['qcPol','pol'],['qcPod','pod'],['qcEq','eq']].forEach(([i,k])=>$(i).onchange=()=>{QC[k]=$(i).value;pintaQC()});$('qcCan').oninput=()=>{QC.cant=Math.max(1,+$('qcCan').value||1);pintaQC()};
   $('qcCrear').onclick=()=>nuevaSolicitud({cliId:QC.cli||'',cli:QC.cli&&CLI[QC.cli]?CLI[QC.cli].n:'',pol:QC.pol,pod:QC.pod,eq:QC.eq,cant:QC.cant});
@@ -902,8 +909,13 @@ function inicio(){
     {k:'dias',t:'Días',n:1,v:diasEn,h:q=>{const d=diasEn(q);return d>3||vencida(q)?`<span class="tag r">${d}</span>`:d}},
     {k:'vig',t:'Vigencia de la tarifa',v:q=>q.tar&&q.tar.vig?+D0(q.tar.vig):9e15,h:q=>{if(!q.tar||!q.tar.vig||ESTADOS.indexOf(q.est)>=4)return '—';const d=dd(D0(q.tar.vig));return d<0?'<b class="dn">vencida</b>':d<=1?`<b class="dn">vence ${d===0?'hoy':'mañana'}</b>`:'vence '+esc(fF(D0(q.tar.vig)))}},
     {k:'v',t:'Venta',n:1,v:q=>ventaTot(q)||0,h:q=>ventaTot(q)?usd(ventaTot(q)):'—'},
+    {k:'g',t:'Ganancia',n:1,v:q=>{const t=q.tar?totalesQ(q):null;return t&&t.g!=null?t.g:-1e9},h:q=>{const t=q.tar?totalesQ(q):null;return t&&t.g!=null?usd(t.g)+` <span class="sm mut">${pc(t.pv*100)}</span>`:'—'}},
+    {k:'ult',t:'Último movimiento',v:q=>{const e=(q.ev||[]).slice(-1)[0];return e?+D0(e.t):0},h:q=>{const e=(q.ev||[]).slice(-1)[0];return e?`${esc(e.a)} <span class="sm mut">${esc(haceT(D0(e.t)))}${e.u?' · '+esc(String(e.u).split(' ')[0]):''}</span>`:'—'}},
+    {k:'sig',t:'Próximo paso',v:q=>ESTADOS.indexOf(q.est),h:q=>`<span class="sigp">${esc(PROX[q.est]||'—')}</span>`},
     ...(esGer()?[{k:'com',t:'Comercial',v:q=>comDe(q.com),h:q=>esc(comCorto(comDe(q.com)))}]:[])],f,stTrab,q=>abrir(q.id));
 }
+const haceT=d=>{if(!d)return '';const m=(Date.now()-d)/6e4;return m<60?'hace '+Math.max(1,Math.round(m))+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' d'};
+const PROX={Solicitud:'Elegir la tarifa',Costeo:'Elegir o escribir la tarifa',Precio:'Poner precio y enviar',Enviada:'Seguir con el cliente',Confirmada:'Pedir PO y armar routing',Routing:'Enviar a operaciones','En operaciones':'Cerrar al embarcar'};
 const PASO_DE={Solicitud:0,Costeo:1,Precio:2,Enviada:4,Confirmada:4,Perdida:4,Routing:5,'En operaciones':6,Cerrada:6};
 function abrir(id){S.sel=id;const q=Q.find(x=>x.id===id);S.paso=q?PASO_DE[q.est]??0:0;if(location.hash!=='#mesa')location.hash='mesa';else render()}
 
@@ -1082,7 +1094,7 @@ const TOUR=[
  ['#nueva2,#nueva','Nueva solicitud','Elige el cliente de la base y la ruta. Se crea al instante; el número AF llega en unos segundos.','inicio'],
  ['#steps','La mesa de cotización','Cada cotización avanza por pasos: Solicitud, Costeo, Precio, Envío, Confirmación, Routing y Operaciones.','mesa'],
  ['#qDel','Eliminar','Si una cotización sobra (duplicada o de prueba), elimínala aquí. El número no se vuelve a usar.','mesa'],
- ['#nav a[data-v="base"]','Base de cotizaciones','Todas las cotizaciones, las de la plataforma y las del Excel, con filtros por cliente, puerto y estado.','mesa'],
+ ['#nav a[data-v="base"]','Historial de cotizaciones','Todas las cotizaciones, las de la plataforma y las del Excel, con filtros por cliente, puerto y estado.','mesa'],
  ['#umBtn','Tu menú','Aquí cambias tu nombre, tu correo y tu clave, el modo oscuro, y vuelves a ver este tour.','inicio']];
 let TI=0;
 function tourPaso(){const t=TOUR[TI];if(!t)return tourFin();if(t[3]&&location.hash.slice(1)!==t[3]){location.hash=t[3];setTimeout(tourPaso,350);return}
@@ -1145,11 +1157,19 @@ function p2(q){
 let CASOS=null;
 const cargosNav=nav=>{const n=sinAc(nav);return n?Object.keys(CARGOS).find(k=>n.includes(sinAc(k))):''};
 function casosMargen(){if(CASOS)return CASOS;const c=[];
-  Q.forEach(q=>{if(q.tar&&q.margen!==''&&q.margen!=null&&(ESTADOS.indexOf(q.est)>=3||q.est==='Perdida')&&esFCL(q))c.push({cli:q.cliId||cliIdDe(q.cli),z:zk(q.pol),pod:q.pod,eq:q.eq,m:+q.margen,src:'plataforma'})});
-  H.concat(OLDQ).forEach(h=>{if(!h.flete||h.allin||!h.fecha||!PANAMA.includes(h.pod)||!EQS.includes(h.eq))return;const k=costoEn(h.pol,h.pod,h.eq,h.fecha);if(!k)return;const m=h.flete-k.total_usd;if(m<-300||m>3000)return;c.push({cli:h.cliId||ck(h.cli),z:zk(h.pol),pod:h.pod,eq:h.eq,m,src:'excel'})});
+  Q.forEach(q=>{if(q.tar&&q.margen!==''&&q.margen!=null&&(ESTADOS.indexOf(q.est)>=3||q.est==='Perdida')&&esFCL(q))c.push({cli:q.cliId||cliIdDe(q.cli),z:zk(q.pol),pod:q.pod,a:ptoCod(q.pol),b:ptoCod(q.pod),eq:q.eq,m:gCont(q),src:'plataforma'})});
+  H.concat(OLDQ).forEach(h=>{if(!h.flete||h.allin||!h.fecha||!PANAMA.includes(h.pod)||!EQS.includes(h.eq))return;const k=costoEn(h.pol,h.pod,h.eq,h.fecha);if(!k)return;const m=h.flete-k.total_usd;if(m<-300||m>3000)return;c.push({cli:h.cliId||ck(h.cli),z:zk(h.pol),pod:h.pod,a:h.polC,b:h.podC,eq:h.eq,m,src:'excel'})});
+  ROS.forEach(r=>{if(!r.n||!r.c||!r.v)return;const m=(r.v-r.c)/r.n;if(m<-500||m>5000)return;c.push({cli:r.cli,a:r.a,b:r.b,eq:r.eq,m,src:'routing',f:r.f})});
   return CASOS=c}
-function refMargen(q){const c=casosMargen(),k=q.cliId||cliIdDe(q.cli),z=zk(q.pol),st=a=>{const v=a.map(x=>x.m);return {n:v.length,min:cuantil(v,.1),med:cuantil(v,.5),max:cuantil(v,.9)}};
-  return {cli:st(c.filter(x=>x.cli===k&&x.z===z&&x.pod===q.pod&&x.eq===q.eq)),ruta:st(c.filter(x=>x.z===z&&x.pod===q.pod&&x.eq===q.eq)),dest:st(c.filter(x=>x.pod===q.pod&&x.eq===q.eq))}}
+const eqOk=(x,e)=>x===e||(x==='40?'&&/^40/.test(e||''));
+function refMargen(q){const c=casosMargen(),k=q.cliId||cliIdDe(q.cli),z=zk(q.pol),a=ptoCod(q.pol),b=ptoCod(q.pod),e=q.eq,st=L=>{const v=L.map(x=>x.m);return {n:v.length,ro:L.filter(x=>x.src==='routing').length,min:cuantil(v,.1),med:cuantil(v,.5),max:cuantil(v,.9)}};
+  const ruta=x=>(x.z&&x.z===z&&x.pod===q.pod)||(x.a&&x.a===a&&x.b===b),dest=x=>(x.pod&&x.pod===q.pod)||(x.b&&x.b===b);
+  return {cli:st(c.filter(x=>x.cli===k&&ruta(x)&&eqOk(x.eq,e))),ruta:st(c.filter(x=>ruta(x)&&eqOk(x.eq,e))),dest:st(c.filter(x=>dest(x)&&eqOk(x.eq,e)))}}
+/* totales de toda la cotización: flete + gastos adicionales (costo de cada gasto en routing.costos['iN']) */
+function totalesQ(q){const n=+q.cant||1,cf=(q.tar?q.tar.tot:0)*n,mg=q.margen===''||q.margen==null?null:+q.margen,vf=mg==null?null:(q.tar.tot+mg)*n,co=(q.routing&&q.routing.costos)||{};
+  let vi=0,ci=0,gi=0,sinC=0;(q.items||[]).forEach((r,i)=>{const v=num(r[2])*num(r[3]);vi+=v;const k=co['i'+i];if(k===undefined||k==='')sinC++;else{ci+=num(k);gi+=v-num(k)}});
+  const v=vf==null?null:vf+vi,g=vf==null?null:vf-cf+gi;return {n,cf,vf,ci,vi,gi,sinC,c:cf+ci,v,g,pv:v&&g!=null?g/v:null}}
+const gCont=q=>{const t=totalesQ(q);return t.g==null?(+q.margen||0):t.g/t.n};
 const casosTxt=n=>n===1?'1 caso':n+' casos';
 function escalaM(m){const pad=Math.max(150,(m.max-m.min)*.6,Math.abs(m.med)*.25),lo=m.min-pad,hi=m.max+pad;return v=>Math.max(2,Math.min(98,(v-lo)/(hi-lo)*100))}
 function msgRango(m,mg){if(mg===''||mg==null||isNaN(mg))return '';
@@ -1163,48 +1183,56 @@ function rangoHtml(m,mg,etq){const pc=escalaM(m),sinMg=mg===''||mg==null;
   <div class="range${abajo?' conab':''}"><div class="bar" style="left:${pc(m.min)}%;width:${Math.max(1,pc(m.max)-pc(m.min))}%"></div><div class="med" style="left:${pc(m.med)}%"></div><span class="lab" style="left:${pc(m.med)}%">mediana ${usd(m.med)}</span>${abajo}<div class="me" id="me" style="left:${sinMg?-50:pc(mg)}%"></div></div>
   <p class="sm leyenda"><span class="dot az"></span>Tu ganancia <b id="meV">${sinMg?'—':usd(mg)}</b> <span class="dot ci"></span>Mediana ${usd(m.med)}${m.n>=2?` <span class="dot ba"></span>Rango habitual ${usd(m.min)} – ${usd(m.max)}`:''}</p>
   <p class="sm" id="rmsg">${msgRango(m,mg)}</p>
-  <p class="note" style="margin-top:10px">${m.n>=3?'La barra va del 10% al 90% de':'La referencia sale de'} las ganancias por contenedor de casos comparables: cotizaciones de esta plataforma y del Excel cruzadas con la tarifa más baja que había esas semanas. Los costos se guardan desde octubre de 2026, así que la muestra crece cada semana.</p>`}
+  <p class="note" style="margin-top:10px">${m.n>=3?'La barra va del 10% al 90% de':'La referencia sale de'} las ganancias por contenedor de casos comparables: los Routing Orders del cliente (costo y venta reales de toda la operación), las cotizaciones de esta plataforma y las del Excel cruzadas con la tarifa más baja de esas semanas.${m.ro?` Aquí ${m.ro} de ${m.n} casos son Routing Orders.`:''}</p>`}
 const ETQ=q=>({cli:'Este cliente en la ruta',ruta:'Toda la ruta',dest:'Todo origen → '+npod(q.pod)});
 function p3(q){if(!q.tar)return '<h3>3. Precio</h3><p class="note w">Primero elige o escribe una tarifa en Costeo.</p>';
   const ed=editable(q),ops=refMargen(q);let b=S.base==='auto'?(ops.cli.n>=3?'cli':ops.ruta.n>=3?'ruta':ops.dest.n>=1?'dest':'ruta'):S.base;if(ops[b].n<1)b=['cli','ruta','dest'].find(k=>ops[k].n>0)||b;const m=ops[b];
-  if((q.margen==null||q.margen==='')&&m.n&&ed)q.margen=Math.round(m.med/5)*5;
-  const mg=q.margen===''||q.margen==null?'':+q.margen,it=q.items||[];
-  const rango=m.n?rangoHtml(m,mg,ETQ(q)[b]):'<p class="note" style="margin-top:6px">Todavía no hay casos comparables con costo conocido. Cada cotización enviada desde aquí se vuelve referencia para las siguientes.</p>';
-  return `<div class="grid32"><div>
+  if((q.margen==null||q.margen==='')&&m.n&&ed)q.margen=Math.max(0,Math.round(m.med/5)*5);
+  const mg=q.margen===''||q.margen==null?'':+q.margen,it=q.items||[],co=(q.routing&&q.routing.costos)||{};
+  const rango=m.n?rangoHtml(m,mg===''?'':gCont(q),ETQ(q)[b]):'<p class="note" style="margin-top:6px">Todavía no hay casos comparables con costo conocido. Cada cotización enviada desde aquí se vuelve referencia para las siguientes.</p>';
+  const fila=(r,i)=>{const k=co['i'+i],tv=num(r[2])*num(r[3]),hay=k!==undefined&&k!=='';return `<tr><td><input data-i="${i}" data-k="0" value="${esc(r[0])}" ${ed?'':'disabled'} class="ci" style="width:100%;min-width:110px"></td><td><input data-i="${i}" data-k="1" value="${esc(r[1])}" ${ed?'':'disabled'} class="ci" style="width:92px"></td><td class="n"><input data-i="${i}" data-k="2" type="number" value="${esc(r[2])}" ${ed?'':'disabled'} class="ci" style="width:46px;text-align:right"></td><td class="n"><input data-i="${i}" data-co="1" type="number" step="0.01" value="${hay?esc(k):''}" placeholder="?" ${ed?'':'disabled'} class="ci" style="width:74px;text-align:right" title="Costo total de este gasto (lo que te cobra el agente o la naviera)"></td><td class="n"><input data-i="${i}" data-k="3" type="number" step="0.01" value="${esc(r[3])}" ${ed?'':'disabled'} class="ci" style="width:74px;text-align:right"></td><td class="n">${usd2(tv)}</td><td class="n">${hay?usd2(tv-num(k)):'<span class="sinc">sin costo</span>'}</td><td>${ed?`<button class="btn g" data-del="${i}" aria-label="Quitar">✕</button>`:''}</td></tr>`};
+  return `<div class="grid32 p3"><div>
   <h3>3. Precio: costo + ganancia</h3>
-  <div class="row sm" style="margin:4px 0 6px"><span class="mut">Escribir la ganancia como</span><div class="seg" id="modoG">${[['usd','$ por contenedor'],['pc','% sobre costo'],['pv','% sobre venta']].map(([k,t])=>`<button data-m="${k}" class="${(S.mg||'usd')===k?'on':''}">${t}</button>`).join('')}</div></div>
+  <div class="row sm" style="margin:4px 0 6px"><span class="mut">Escribir la ganancia del flete como</span><div class="seg" id="modoG">${[['usd','$ por contenedor'],['pc','% sobre costo'],['pv','% sobre venta']].map(([k,t])=>`<button data-m="${k}" class="${(S.mg||'usd')===k?'on':''}">${t}</button>`).join('')}</div></div>
   <table class="calc"><tbody>
    <tr><td>Flete del agente (${esc(q.tar.ag)}${q.tar.vig?' · vence '+fmt(D0(q.tar.vig)):''})</td><td class="n">${usd(q.tar.flete)}</td></tr>
    <tr><td>Profit share y recargos</td><td class="n">${usd(q.tar.ps+q.tar.rc)}</td></tr>
    <tr class="t"><td>Costo por contenedor</td><td class="n">${usd(q.tar.tot)}</td></tr>
    <tr><td><label for="mg" id="gLab"></label>${m.n?` <span class="chip new">mediana ${usd(m.med)}</span>`:''}</td><td class="n"><input id="mg" class="big" type="number" ${ed?'':'disabled'}></td></tr></tbody></table>
   <div class="trio" id="trio"></div>
-  <table class="calc"><tbody><tr class="t"><td>Venta por contenedor</td><td class="n" id="vpc"></td></tr><tr><td>Flete total (${q.cant} × ${esc(neq(q.eq))})</td><td class="n" id="vtot"></td></tr></tbody></table>
-  <p class="sm mut" style="margin:8px 0 2px">Comparar contra</p>
+  <table class="calc"><tbody><tr class="t"><td>Venta del flete por contenedor</td><td class="n" id="vpc"></td></tr><tr><td>Flete total (${q.cant} × ${esc(neq(q.eq))})</td><td class="n" id="vtot"></td></tr></tbody></table>
+  <div style="margin-top:12px">  <p class="sm mut" style="margin:0 0 2px">Comparar la ganancia por contenedor de toda la cotización contra</p>
   <div class="seg" id="segB" style="margin-bottom:2px">${['cli','ruta','dest'].map(k=>`<button data-b="${k}" class="${b===k?'on':''}" ${ops[k].n<1?'disabled':''}>${esc(ETQ(q)[k])} · ${casosTxt(ops[k].n)}</button>`).join('')}</div>
   ${rango}
+  </div>
  </div><div>
-  <div class="bh"><h2 id="hTit"></h2><p id="hSub"></p></div>
+  <h3>Gastos adicionales</h3>
+  ${ed?cajaMch(q):''}
+  <div class="scroll"><table id="itTab" class="it"><thead><tr><th>Concepto</th><th>Base</th><th class="n">Cant.</th><th class="n">Costo total</th><th class="n">Venta unit.</th><th class="n">Venta total</th><th class="n">Ganancia</th><th></th></tr></thead><tbody>${it.map(fila).join('')||'<tr><td colspan="8" class="mut">Solo el flete. Marca conceptos del machote o agrégalos uno a uno.</td></tr>'}</tbody></table></div>
+  ${ed?`<div class="row" style="margin-top:6px"><button class="btn s" id="itAdd">Agregar concepto</button>${cargosNav(q.tar.nav)?`<button class="btn s ghost" id="itNav">Cargar cargos locales de ${esc(q.tar.nav)}</button>`:''}</div>`:''}
+  <div class="tq" id="tq"></div>
+ </div></div>
+ <div class="hist" style="margin-top:14px">  <div class="bh"><h2 id="hTit"></h2><p id="hSub"></p></div>
   <div class="kpis" id="hK" style="grid-template-columns:repeat(3,1fr)"></div>
   <div id="hChart"></div>
   <div class="leg" style="margin:2px 0 6px"><span><i style="background:var(--azul)"></i>% sobre venta, con costo conocido</span><span><i style="background:#c3c9d6"></i>Solo venta (sin costo guardado)</span><span><i style="background:var(--lima)"></i>Esta cotización</span></div>
   <div class="row sm" style="margin-bottom:4px"><span class="mut">Mostrar</span><div class="seg" id="hFil"><button data-f="ruta" class="${(S.hf||'ruta')==='ruta'?'on':''}">Esta ruta</button><button data-f="todo" class="${S.hf==='todo'?'on':''}">Todas sus rutas</button></div></div>
-  <div class="scroll" style="max-height:260px"><table id="tbHist"></table></div>
- </div></div>
- <div class="fs" style="margin-top:10px"><h4 class="lg">Otros conceptos de la cotización</h4><p class="sm mut" style="margin:0 0 6px">Cargos locales y servicios que se suman al flete en el documento del cliente.</p>
-  <div class="scroll"><table id="itTab"><thead><tr><th>Concepto</th><th>Base</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Total</th><th></th></tr></thead><tbody>${it.map((r,i)=>`<tr><td><input data-i="${i}" data-k="0" value="${esc(r[0])}" ${ed?'':'disabled'} class="ci"></td><td><input data-i="${i}" data-k="1" value="${esc(r[1])}" ${ed?'':'disabled'} class="ci" style="width:110px"></td><td class="n"><input data-i="${i}" data-k="2" type="number" value="${esc(r[2])}" ${ed?'':'disabled'} class="ci" style="width:64px;text-align:right"></td><td class="n"><input data-i="${i}" data-k="3" type="number" step="0.01" value="${esc(r[3])}" ${ed?'':'disabled'} class="ci" style="width:90px;text-align:right"></td><td class="n">${usd2(num(r[2])*num(r[3]))}</td><td>${ed?`<button class="btn g" data-del="${i}" aria-label="Quitar">✕</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="sm mut">Solo el flete.</td></tr>'}</tbody></table></div>
-  ${ed?`<div class="row" style="margin-top:6px"><button class="btn" id="itAdd">Agregar concepto</button>${cargosNav(q.tar.nav)?`<button class="btn" id="itNav">Cargar cargos locales de ${esc(q.tar.nav)}</button>`:''}</div>`:''}</div>
+  <div class="scroll" style="max-height:300px"><table id="tbHist"></table></div>
+ </div>
  ${siguiente(q,'Precio','Ver documento y correo para el cliente',null,3)}`}
 /* histórico del cliente para el paso 3: venta, costo y ganancia de cada cotización anterior */
 const stHist={k:'f',d:-1};
 function histCli(q){const cid=q.cliId||cliIdDe(q.cli),a=ptoCod(q.pol),b=ptoCod(q.pod),e=eqG(q.eq),hf=S.hf||'ruta';
-  const all=cid?filas().filter(r=>r.cliId===cid&&r.id!==q.id&&r.venta&&r.eq!=='LCL'&&(hf==='todo'||(r.polC===a&&r.podC===b&&r.eq===e))):[];
+  const ro=cid?ROS.filter(r=>r.cli===cid&&r.n&&r.v&&r.eq!=='LCL'&&r.eq!=='AEREO'&&(hf==='todo'||(r.a===a&&r.b===b&&eqOk(r.eq,e)))).map(r=>({id:r.id,fecha:D0(r.f),venta:r.v/r.n,costo:r.c/r.n,est:'Operado',fuente:'Routing Order',polC:r.a,podC:r.b,polT:r.an,podT:r.bn,eq:r.eq,cliId:cid})):[];
+  const fx=(cid?filas().filter(r=>r.cliId===cid&&r.id!==q.id&&r.venta&&r.eq!=='LCL'&&(hf==='todo'||(r.polC===a&&r.podC===b&&r.eq===e))):[]).map(r=>Object.assign({},r));
+  const resto=ro.filter(o=>{const h=fx.find(r=>!r.costo&&r.fecha&&o.fecha&&Math.abs(r.fecha-o.fecha)<=4*864e5&&r.polC===o.polC&&r.podC===o.podC&&eqOk(o.eq,r.eq)&&Math.abs(r.venta-o.venta)<=Math.max(30,r.venta*.03));if(h){h.costo=o.costo;h.fuente=(h.fuente||'Excel')+' + Routing Order';return false}return true});
+  const all=fx.concat(resto).sort((x,y)=>(y.fecha||0)-(x.fecha||0));
   const cc=all.filter(r=>r.costo),c=q.tar.tot,mg=+q.margen||0,v=c+mg,mypv=v?mg/v*100:null,pv=cc.map(r=>(r.venta-r.costo)/r.venta*100).sort((x,y)=>x-y),g=cc.map(r=>r.venta-r.costo).sort((x,y)=>x-y),ult=all[0];
   $('hTit').textContent='Lo que le has ganado a '+(cliNom(cid,q.cli)||'este cliente');
   $('hSub').textContent=(hf==='ruta'?nzona(q.pol)+' → '+npod(q.pod)+' · '+neq(q.eq):'todas sus rutas FCL')+' · '+all.length+' cotizaciones';
   $('hK').innerHTML=`<div class="kpi"><small>Ganancia típica</small><b>${g.length?usd(g[g.length>>1]):'—'}</b><span>por contenedor · ${cc.length} con costo</span></div><div class="kpi l"><small>Margen típico</small><b>${pv.length?pc(pv[pv.length>>1]):'—'}</b><span>sobre la venta</span></div><div class="kpi c"><small>Última venta</small><b>${ult?usd(ult.venta):'—'}</b><span>${ult?fF(ult.fecha):'sin cotizaciones'}</span></div>`;
   if(!all.length){$('hChart').innerHTML=`<p class="note">${cid?'Sin cotizaciones anteriores de este cliente '+(hf==='ruta'?'en esta ruta. Prueba “Todas sus rutas”.':'con flete.'):'La cotización no tiene un cliente de la base. Elígelo en el paso 1.'}</p>`;$('tbHist').innerHTML='';return}
-  const W=520,H=150,L=36,R=10,T=10,B=22,xs=all.map(r=>+r.fecha).concat([+HOY]),x0=Math.min(...xs),x1=+HOY,X=t=>L+(t-x0)/(x1-x0||1)*(W-L-R);
+  const W=Math.max(420,Math.min(1100,($('hChart').clientWidth||520))),H=150,L=36,R=10,T=10,B=22,xs=all.map(r=>+r.fecha).concat([+HOY]),x0=Math.min(...xs),x1=+HOY,X=t=>L+(t-x0)/(x1-x0||1)*(W-L-R);
   const ys=pv.concat(mypv!=null?[mypv]:[]),y1=Math.max(25,...ys)+3,y0=Math.min(0,...ys),Y=p=>T+(1-(p-y0)/(y1-y0))*(H-T-B);
   let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Margen sobre la venta en el tiempo">`;
   for(let p=Math.ceil(y0/5)*5;p<=y1;p+=5)s+=`<line x1="${L}" x2="${W-R}" y1="${Y(p)}" y2="${Y(p)}" stroke="#e5e8ef"/><text x="${L-5}" y="${Y(p)+4}" font-size="10" text-anchor="end" fill="#5d6678">${p}%</text>`;
@@ -1217,6 +1245,57 @@ function histCli(q){const cid=q.cliId||cliIdDe(q.cli),a=ptoCod(q.pol),b=ptoCod(q
     {k:'v',t:'Venta / cont.',n:1,v:r=>r.venta,h:r=>usd(r.venta)},{k:'c',t:'Costo / cont.',n:1,v:r=>r.costo||0,h:r=>r.costo?usd(r.costo):'<span class="sinc">sin dato</span>'},
     {k:'g',t:'Ganancia',n:1,v:r=>r.costo?r.venta-r.costo:-1e9,h:r=>r.costo?usd(r.venta-r.costo):'—'},{k:'p',t:'% s/ venta',n:1,v:r=>r.costo?(r.venta-r.costo)/r.venta:-1,h:r=>r.costo?pc((r.venta-r.costo)/r.venta*100):'—'},
     {k:'e',t:'Resultado',v:r=>r.est,h:r=>tagEst(r.est)},{k:'s',t:'Fuente',v:r=>r.fuente,h:r=>`<span class="sub">${esc(r.fuente)}</span>`}],all,stHist)}
+
+/* ── MACHOTES DE GASTOS: conceptos que se repiten, sacados del histórico y de la plataforma ── */
+const CONC=[['FLETE',null,/^(FLETE|OCEAN FREIGHT|AIR FREIGHT|FREIGHT|OF )/],
+ ['GNAV','Gastos navieros',/NAVIER/],['GPORT','Gastos portuarios',/PORTUARI|PORT CHAR|PORT TAX|^PORT$|PORT C(O)?NT/],['LCLFEE','LCL fee',/LCL FEE/],
+ ['DMC','DMC',/^DMC/],['AEROL','Manejo de la aerolínea',/AEROLINEA|AEREOLINEA|AIRLINE/],['HAND','Handling',/^HANDLING|^MANEJO$|^MANEJO DE CARGA/],
+ ['ORIG','Gastos en origen',/EXW|EN ORIGEN|DE ORIGEN|LOCALES EN ORIGEN|ORIGIN|GASTOS FCA/],['RECOL','Recolecta (pick up)',/PICK ?UP|RECOLEC|RECOGIDA/],
+ ['INLAND','Inland',/INLAND/],['ACARREO','Acarreo',/ACARREO|DELIVERY|ENTREGA|TRANSPORTE/],
+ ['BL','BL',/^H?BL\b|BL FEE/],['DOC','Doc fee',/^DOC/],['AWB','AWB / guía',/AWB|GUIA|FWB/],['AIT','AIT',/^AIT/],['TI','TI',/^TI$|^T\.I/],
+ ['SEG','Seguro',/SEGURO|INSURANCE/],['VGM','VGM',/VGM/],['EUR1','EUR1',/EUR ?1/],['AMS','AMS / ENS',/^AMS|^ENS|^ISF/],['CUST','Customs',/CUSTOM|ADUAN|DESPACHO/],
+ ['SED','SED',/^SED/],['ISPS','ISPS',/ISPS/],['SOLAS','SOLAS',/SOLAS/],['THC','THC',/^[OD]?THC|TERMINAL/],['CFS','CFS',/^CFS/],['GOP','Gasto operativo',/OPERATIVO|^G\.? ?OP/],
+ ['COUR','Courier',/CO?UR?RIER|MESSENGER/],['SIGA','SIGA',/SIGA/],['FUEL','Fuel',/FUEL|BAF/],['MONTA','Montacarga',/MONTACARGA/],['AYU','Ayudante',/AYUDANTE/],
+ ['AUPSA','AUPSA',/AUPSA/],['FOOD','Food grade',/FOOD GRADE/],['CUAR','Cuarentena',/CUARENTENA/],['ADM','Admin fee',/^ADM/],['CONSOL','Consol fee',/CONSOL/]];
+const concDe=t=>{const u=sinAc(String(t||'').split(' · ')[0]).toUpperCase().replace(/\s+/g,' ').trim();const c=CONC.find(c=>c[2].test(u));return c?c[0]:null};
+const concNom=k=>(CONC.find(c=>c[0]===k)||[])[1]||k;
+const BASES={'P/CONT':'Por contenedor','P/EMB':'Por embarque','P W/M':'Por W/M','P/BL':'Por BL','P/AWL':'Por kg','P/KG':'Por kg'};
+const baseNom=b=>BASES[String(b||'').toUpperCase().trim()]||b||'Por embarque';
+function claseDe(r){const t=sinAc([r.modo,r.tipoRaw,r.eq].concat((r.items||[]).map(i=>i[0])).join(' ')).toUpperCase();
+  return /AERE|AWB|AIR/.test(t)?'Aéreo':/LCL/.test(t)?'Marítimo LCL':/TERRESTRE/.test(t)?'Terrestre':'Marítimo FCL'}
+const incDe=s=>String(s||'').trim().toUpperCase().slice(0,3);
+let MCH_FU=null;
+function fuenteMch(){if(MCH_FU)return MCH_FU;MCH_FU=H.concat(OLDQ).map(r=>({cli:r.cliId,cl:claseDe(r),inc:incDe(r.inc),f:r.fecha,items:r.items||[]}))
+  .concat(Q.filter(q=>(q.items||[]).length&&ESTADOS.indexOf(q.est)>=3).map(q=>({cli:q.cliId||cliIdDe(q.cli),cl:q.modo||'Marítimo FCL',inc:incDe(q.inc),f:D0(q.creada),items:q.items})));return MCH_FU}
+function machote(q){const cl=q.modo||'Marítimo FCL',inc=incDe(q.inc),cid=q.cliId||cliIdDe(q.cli),F=fuenteMch().filter(r=>r.cl===cl&&(!inc||r.inc===inc));
+  const deCli=cid?F.filter(r=>r.cli===cid):[],nivel=deCli.length>=3?'cli':'gen';
+  const cuenta=L=>{const ag={};L.forEach(r=>{const vistos={};r.items.forEach(i=>{const k=concDe(i[0]);if(!k||k==='FLETE'||vistos[k])return;vistos[k]=1;(ag[k]=ag[k]||{n:0,p:[],b:{}}).n++;if(num(i[3])>0)ag[k].p.push(num(i[3]));const b=baseNom(i[1]);ag[k].b[b]=(ag[k].b[b]||0)+1})});return ag};
+  const gc=nivel==='cli'?cuenta(deCli):{},gg=cuenta(F),ks=new Set(Object.keys(gc).concat(Object.keys(gg)));
+  const ls=[...ks].map(k=>{const c=gc[k],g=gg[k],src=c&&c.p.length>=2?c:g||c,fc=c?c.n/deCli.length:0,fg=g?g.n/F.length:0;
+    return {k,nom:concNom(k),fc,fg,precio:src&&src.p.length?Math.round(cuantil(src.p,.5)*100)/100:0,base:Object.entries((src||c||g).b).sort((x,y)=>y[1]-x[1])[0][0],marca:nivel==='cli'?fc>=.3:fg>=.35}})
+   .filter(x=>x.fc>=.1||x.fg>=.1).sort((x,y)=>(y.fc-x.fc)||(y.fg-x.fg)).slice(0,14);
+  const rc={},mo=cl==='Marítimo LCL'?'LCL':cl==='Aéreo'?'AEREO':'FCL';ROS.forEach(r=>{if((r.modo||'FCL').toUpperCase()!==mo)return;(r.it||[]).forEach(i=>{const k=concDe(i[0]);if(k&&k!=='FLETE'&&i[2]>0)(rc[k]=rc[k]||[]).push(i[2]/(i[3]||1))})});
+  ls.forEach(x=>{const v=rc[x.k];x.costoU=v&&v.length>=2?Math.round(cuantil(v,.5)*100)/100:null});
+  return {nivel,n:F.length,nc:deCli.length,cl,inc,ls}}
+const cantPor=(q,b)=>/contenedor/i.test(b)?(+q.cant||1):1;
+/* machotes propios (colección "machotes") */
+let MCHS={};
+const misMch=q=>Object.values(MCHS).filter(m=>m&&!m.borrado&&(m.u===U.id||m.equipo)&&(!m.cl||m.cl===(q.modo||'Marítimo FCL'))).sort((a,b)=>(a.nombre||'').localeCompare(b.nombre||''));
+function guardarMch(m){m.id=m.id||'MCH-'+Date.now().toString(36).toUpperCase();m.u=U.id;m.t=new Date().toISOString();MCHS[m.id]=m;
+  try{localStorage.setItem('af_mch_v1',JSON.stringify(MCHS))}catch(e){}
+  api('guardar',TOK,'machotes',[{id:m.id,data:m}]).catch(e=>toast('No se pudo guardar el machote en el servidor: '+e.message))}
+function cargarMch(cat){MCHS=Object.assign({},cat.machotes||{});try{const l=JSON.parse(localStorage.getItem('af_mch_v1')||'{}');Object.values(l).forEach(m=>{if(!MCHS[m.id]||(MCHS[m.id].t||'')<m.t)MCHS[m.id]=m})}catch(e){}}
+function cajaMch(q){const m=machote(q),it=q.items||[],ya={};it.forEach(r=>{const k=concDe(r[0]);if(k)ya[k]=1});const mis=misMch(q);
+  const cn=esc(cliNom(q.cliId||cliIdDe(q.cli),q.cli)||'este cliente'),pc_=v=>Math.round(v*100)+'%';
+  const quien=m.nivel==='cli'?`Lo que llevan las ${m.nc} cotizaciones de ${cn} y las ${m.n} de ${esc(m.cl)} ${esc(m.inc)}.`:`Lo habitual en ${m.n} cotizaciones de ${esc(m.cl)} ${esc(m.inc)}.`;
+  return `<div class="mch" id="mchBox"><div class="bh"><b>Machote de gastos</b><span class="sm mut">${m.n?quien+' Marca lo que aplica y ajusta el precio en la tabla.':'Sin cotizaciones parecidas todavía.'}</span></div>
+  ${m.ls.length?`<div class="mchl">${m.ls.map((x,i)=>`<label class="chk${ya[x.k]?' ya':''}"><input type="checkbox" data-mc="${i}" ${ya[x.k]?'disabled':x.marca?'checked':''}> <span><b>${esc(x.nom)}</b><br><span class="mut sm">venta ${usd2(x.precio)} ${esc(x.base.toLowerCase().replace('por contenedor','/cont.').replace('por embarque','/emb.'))}${x.costoU!=null?' · costo típico '+usd2(x.costoU):''}<br>${m.nivel==='cli'?(x.fc?'en '+pc_(x.fc)+' de las suyas':'nunca se le cobró')+' · ':''}${pc_(x.fg)} en general${ya[x.k]?' · ya está':''}</span></span></label>`).join('')}</div>
+  <div class="row" style="margin-top:6px"><button class="btn s" id="mchAdd">Agregar los marcados</button></div>`:''}
+  <div class="row sm" style="margin-top:8px;gap:6px"><span class="mut">Mis machotes</span>${mis.length?`<select id="mchSel" class="fi" style="max-width:240px">${mis.map(x=>`<option value="${x.id}">${esc(x.nombre)} (${x.items.length})</option>`).join('')}</select><button class="btn s ghost" id="mchUsa">Aplicar</button>`:'<span class="mut">ninguno aún</span>'}${it.length?`<button class="btn s ghost" id="mchGuarda">Guardar estos conceptos como machote</button>`:''}</div></div>`}
+function enlazarMch(q){const m=machote(q),on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  on('mchAdd',()=>{q.items=q.items||[];let n=0;document.querySelectorAll('#mchBox [data-mc]').forEach(c=>{if(!c.checked||c.disabled)return;const x=m.ls[+c.dataset.mc],cq=cantPor(q,x.base);q.items.push([x.nom,x.base,cq,x.precio]);if(x.costoU!=null){q.routing=q.routing||{};q.routing.costos=q.routing.costos||{};q.routing.costos['i'+(q.items.length-1)]=Math.round(x.costoU*cq*100)/100}n++});if(!n)return toast('Marca al menos un concepto.');guardarQ(q);mesa();toast(n+' conceptos agregados. Revisa el costo y la venta de cada uno.')});
+  on('mchUsa',()=>{const x=MCHS[$('mchSel').value];if(!x)return;q.items=(q.items||[]).concat(x.items.map(r=>[r[0],r[1],/contenedor/i.test(r[1])?(+q.cant||1):r[2],r[3]]));guardarQ(q);mesa();toast('Machote "'+x.nombre+'" aplicado.')});
+  on('mchGuarda',()=>{modal('Guardar machote',`<p class="sm mut">Guarda los ${q.items.length} conceptos de esta cotización para usarlos otra vez con un clic.</p><label class="fl">Nombre<input id="mchN" maxlength="60" value="${esc((q.modo||'Marítimo FCL')+' '+(incDe(q.inc)||'')+' '+(npod(q.pod)||''))}"></label><label class="chk" style="margin-top:8px"><input type="checkbox" id="mchT"> Compartirlo con todo el equipo</label>`,[['Guardar',()=>{const n=$('mchN').value.trim();if(!n)return;guardarMch({nombre:n,cl:q.modo||'Marítimo FCL',inc:incDe(q.inc),equipo:$('mchT').checked,items:q.items.map(r=>[r[0],r[1],r[2],num(r[3])])});cerrarModal();mesa();toast('Machote guardado.')}]]);setTimeout(()=>$('mchN')&&$('mchN').focus(),50)})}
 
 const lineaFlete=q=>[(q.modo&&/Aéreo/.test(q.modo)?'Flete aéreo ':'Flete marítimo ')+nzona(q.pol)+' → '+npod(q.pod),/LCL|Aéreo/.test(q.eq)?'Por unidad':'Por contenedor',+q.cant||1,ventaCont(q)];
 /* ---------- COTIZACIÓN: réplica de la plantilla de Excel de Alonso (tablas, sirve igual en pantalla, impresión y PDF del script) ---------- */
@@ -1392,8 +1471,9 @@ function bindPaso(q){
     document.querySelectorAll('#modoG button').forEach(b=>b.onclick=()=>{S.mg=b.dataset.m;document.querySelectorAll('#modoG button').forEach(x=>x.classList.toggle('on',x===b));mesaPrecio(q)});
     document.querySelectorAll('#hFil button').forEach(b=>b.onclick=()=>{S.hf=b.dataset.f;document.querySelectorAll('#hFil button').forEach(x=>x.classList.toggle('on',x===b));histCli(q)});
     mesaPrecio(q)}
-  document.querySelectorAll('#itTab input.ci').forEach(e=>e.onchange=()=>{const r=q.items[+e.dataset.i];r[+e.dataset.k]=e.dataset.k>=2?num(e.value):e.value;guardarQ(q);mesa()});
-  document.querySelectorAll('#itTab button[data-del]').forEach(b=>b.onclick=()=>{q.items.splice(+b.dataset.del,1);guardarQ(q);mesa()});
+  document.querySelectorAll('#itTab input.ci').forEach(e=>e.onchange=()=>{const i=+e.dataset.i;if(e.dataset.co){q.routing=q.routing||{};q.routing.costos=q.routing.costos||{};q.routing.costos['i'+i]=e.value===''?'':num(e.value)}else{const r=q.items[i];r[+e.dataset.k]=e.dataset.k>=2?num(e.value):e.value}CASOS=null;guardarQ(q);mesa()});
+  document.querySelectorAll('#itTab button[data-del]').forEach(b=>b.onclick=()=>{const d=+b.dataset.del,co=(q.routing&&q.routing.costos)||{};q.items.splice(d,1);const n={};Object.keys(co).forEach(k=>{const m=/^i(\d+)$/.exec(k);if(!m){n[k]=co[k];return}const j=+m[1];if(j<d)n[k]=co[k];else if(j>d)n['i'+(j-1)]=co[k]});if(q.routing)q.routing.costos=n;guardarQ(q);mesa()});
+  if($('mchBox'))enlazarMch(q);
   on('itAdd',()=>{q.items=q.items||[];q.items.push(['','Por embarque',1,0]);guardarQ(q);mesa();const xs=document.querySelectorAll('#itTab input.ci');xs[xs.length-4]&&xs[xs.length-4].focus()});
   on('itNav',()=>{const k=cargosNav(q.tar.nav),c=CARGOS[k]||{},ls=c.ALL||Object.values(c)[0]||[];q.items=q.items||[];ls.forEach(x=>q.items.push([x.item,'Por embarque',num(x.qty)||1,num(x.unit)]));guardarQ(q);mesa();toast('Cargos locales de '+k+' agregados. Revísalos antes de enviar.')});
   on('aOut',e=>enviarOutlook({asunto:asuntoCli(q),texto:correoCliente(q),html:mailHtml(correoCliente(q)),adjuntos:[{nombre:'Cotizacion_'+q.id+'.pdf',html:docSolo('Cotización '+q.id,docCot(q))}]},e.currentTarget).then(ok=>{if(ok){evento(q,'Correo al cliente','Enviado a mi Outlook para reenviar');guardarQ(q);mesa()}}));
@@ -1417,8 +1497,10 @@ function mesaPrecio(q,escribiendo){const c=q.tar.tot,vacio=q.margen===''||q.marg
  if(!escribiendo){$('mg').value=vacio?'':md==='usd'?Math.round(mg*100)/100:md==='pc'?Math.round(mg/c*1000)/10:Math.round(mg/v*1000)/10;$('mg').step=md==='usd'?5:.5}
  $('vpc').textContent=vacio?'—':usd(v);$('vtot').textContent=vacio?'—':usd(v*q.cant);
  $('trio').innerHTML=[['usd','Ganancia',vacio?'—':usd(mg)+' / cont.'],['pc','% sobre costo',vacio?'—':pc(mg/c*100)],['pv','% sobre venta',vacio?'—':pc(mg/v*100)]].map(([k,a,b])=>`<div class="${k===md?'on':''}"><small>${a}</small><b>${b}</b></div>`).join('');
+ const t=totalesQ(q),gc=vacio?null:t.g/t.n;
+ if($('tq'))$('tq').innerHTML=`<table class="calc"><tbody><tr><td>Costo total de la cotización <span class="sm mut">flete ${usd(t.cf)} + gastos ${usd(t.ci)}</span></td><td class="n">${usd(t.c)}</td></tr><tr><td>Venta total al cliente <span class="sm mut">flete ${vacio?'—':usd(t.vf)} + gastos ${usd(t.vi)}</span></td><td class="n">${vacio?'—':usd(t.v)}</td></tr><tr class="t"><td>Ganancia de toda la cotización</td><td class="n">${vacio?'—':usd(t.g)+' <span class="sm mut">· '+pc(t.pv*100)+' s/ venta · '+usd(gc)+' / cont.</span>'}</td></tr></tbody></table>${t.sinC?`<p class="note w sm" style="margin-top:4px">${t.sinC===1?'1 gasto no tiene':t.sinC+' gastos no tienen'} costo: escríbelo para que su ganancia cuente. Por ahora suma 0.</p>`:''}`;
  const ops=refMargen(q),b=document.querySelector('#segB button.on'),m=b?ops[b.dataset.b]:null;
- if(m&&m.n&&$('me')){$('me').style.left=(vacio?-50:escalaM(m)(mg))+'%';if($('meV'))$('meV').textContent=vacio?'—':usd(mg);$('rmsg').innerHTML=msgRango(m,vacio?'':mg)}
+ if(m&&m.n&&$('me')){$('me').style.left=(vacio?-50:escalaM(m)(gc))+'%';if($('meV'))$('meV').textContent=vacio?'—':usd(gc);$('rmsg').innerHTML=msgRango(m,vacio?'':gc)}
  histCli(q)}
 
 /* ---------- GRÁFICAS ---------- */
